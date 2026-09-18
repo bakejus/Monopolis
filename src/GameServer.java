@@ -33,7 +33,6 @@ public class GameServer {
                     System.out.println("Two clients connected. Starting game...");
                     break;
                 }
-                sleep(1000);
             }
             Random dice = new Random();
             List<Integer> scores = new ArrayList<>(List.of(0, 0));
