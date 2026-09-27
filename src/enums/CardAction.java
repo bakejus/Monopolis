@@ -1,0 +1,11 @@
+package enums;
+
+public enum CardAction {
+    COLLECT_MONEY,
+    PAY_MONEY,
+    MOVE_TO,
+    MOVE_STEPS,
+    GO_TO_JAIL,
+    GET_OUT_OF_JAIL_FREE,
+    REPAIRS
+}
