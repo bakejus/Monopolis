@@ -2,7 +2,7 @@ package board;
 import player.Player;
 import java.io.Serializable;
 
-public abstract class Space implements Serializable {
+public class Space implements Serializable {
     protected final String name;
     protected final int boardIndex;
     protected ISpaceStrategy actionStrategy;

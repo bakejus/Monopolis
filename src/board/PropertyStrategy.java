@@ -8,11 +8,11 @@ public abstract class PropertyStrategy implements ISpaceStrategy{
     private final boolean isMortgaged;
     private final Player owner;
 
-    public PropertyStrategy(int price, int rent, int mortgageValue, boolean isMortgaged) {
+    public PropertyStrategy(int price, int rent, int mortgageValue) {
         this.price = price;
         this.rent = rent;
         this.mortgageValue = mortgageValue;
-        this.isMortgaged = isMortgaged;
+        this.isMortgaged = false;
         this.owner = null;
     }
 
