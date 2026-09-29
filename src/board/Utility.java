@@ -1,11 +1,18 @@
 package board;
+import player.Player;
+
 import java.io.Serializable;
 
-public class Utility extends PropertySpace implements Serializable{
+public class Utility extends PropertyStrategy implements Serializable{
     private final double diceMultiplier;
 
-    public Utility(String name, int boardIndex, int price, int rent, int mortgageValue, boolean isMortgaged, double diceMultiplier) {
-        super(name, boardIndex, price, rent, mortgageValue, isMortgaged);
+    public Utility(int price, int rent, int mortgageValue, boolean isMortgaged, double diceMultiplier) {
+        super(price, rent, mortgageValue, isMortgaged);
         this.diceMultiplier = diceMultiplier;
+    }
+
+    @Override
+    public void executeStrategy(Player player, Board board) {
+        // No code yet
     }
 }

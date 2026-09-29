@@ -16,7 +16,7 @@ public class Board implements Serializable {
     }
 
     private void initializeRandomBoard() {
-        spaces.add(new StartSpace("Start", 0, 200));
+        spaces.add(new StartStrategy("Start", 0, 200));
         
         Random rand = new Random();
         for (int i = 1; i < 40; i++) {
@@ -26,16 +26,16 @@ public class Board implements Serializable {
                     spaces.add(new Property("Property " + i, i, 100, 10, 50, false, 0, 50, 2.0, 100, false, "Blue"));
                     break;
                 case 1:
-                    spaces.add(new TaxSpace("Tax " + i, i, 50));
+                    spaces.add(new TaxStrategy("Tax " + i, i, 50));
                     break;
                 case 2:
-                    spaces.add(new CardSpace("Chance", i, CardType.CHANCE));
+                    spaces.add(new CardStrategy("Chance", i, CardType.CHANCE));
                     break;
                 case 3:
-                    spaces.add(new JailSpace("Jail / Visiting", i, 50, 3));
+                    spaces.add(new JailStrategy("Jail / Visiting", i, 50, 3));
                     break;
                 case 4:
-                    spaces.add(new FreeParkingSpace("Free Parking", i));
+                    spaces.add(new FreeParkingStrategy("Free Parking", i));
                     break;
             }
         }

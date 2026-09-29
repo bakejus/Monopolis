@@ -1,7 +1,7 @@
 package board;
 import java.io.Serializable;
 
-public class Property extends PropertySpace implements Serializable{
+public class Property extends PropertyStrategy implements Serializable{
     private final int houseCount;
     private final int houseCost;
     private final double rentMultiplier;
