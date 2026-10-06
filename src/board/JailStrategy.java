@@ -12,8 +12,6 @@ public class JailStrategy implements ISpaceStrategy {
 
     @Override
     public void executeStrategy(Player player, Board board) {
-        //player.setInJail(true);
-        //player.setJailTurnsRemaining(duration);
-        //player.deductMoney(bailCost);
+        // Just visiting, nieko nereikia
     }
 }

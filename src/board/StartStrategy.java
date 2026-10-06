@@ -10,6 +10,7 @@ public class StartStrategy implements ISpaceStrategy{
 
     @Override
     public void executeStrategy(Player player, Board board) {
-        //player.addMoney(passBonus);
+        // Guanama + passBonus jeigu atsistojama tiksliai ant langelio
+        player.setMoney(player.getMoney() + passBonus);
     }
 }

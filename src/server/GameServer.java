@@ -36,6 +36,11 @@ public class GameServer {
                 public void sendRoll() {
                     // server doesn't roll dice, for interface compatibility
                 }
+
+                @Override
+                public void sendBuyDecision(boolean buy) {
+                    // server doesn't make buy decisions, for interface compatibility
+                }
             }, true);
             serverUI.setVisible(true);
         });

@@ -13,8 +13,10 @@ public class BoardUI extends JFrame {
     private JButton startBtn;
     private JButton rollBtn;
     private JTextArea logArea;
+    private JTextArea playerStatsArea; // Naujas laukas žaidėjų statistikai (pinigams)
     private network.MessageSender sender;
     private boolean isServer;
+    private boolean isBuyDialogShowing = false;
 
     public BoardUI(network.MessageSender sender, boolean isServer) {
         this.sender = sender;
@@ -41,10 +43,10 @@ public class BoardUI extends JFrame {
         JPanel[][] grid = new JPanel[11][11];
         for (int i = 0; i < 11; i++) {
             for (int j = 0; j < 11; j++) {
-                grid[i][j] = new JPanel(new FlowLayout());
+                grid[i][j] = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 2));
                 grid[i][j].setBorder(BorderFactory.createLineBorder(Color.BLACK));
                 grid[i][j].setBackground(Color.WHITE);
-                
+
                 // Hide inner spaces to make it a hollow square
                 if (i > 0 && i < 10 && j > 0 && j < 10) {
                     grid[i][j].setVisible(false);
@@ -72,7 +74,7 @@ public class BoardUI extends JFrame {
         startBtn.setFont(new Font("Arial", Font.BOLD, 20));
         startBtn.setEnabled(false); // Disabled by default until 2 players join
         startBtn.addActionListener(e -> sender.sendStart());
-        
+
         rollBtn = new JButton("Roll Dice");
         rollBtn.setFont(new Font("Arial", Font.BOLD, 20));
         rollBtn.setEnabled(false);
@@ -87,11 +89,23 @@ public class BoardUI extends JFrame {
         controlPanel.add(startBtn);
         controlPanel.add(rollBtn);
 
+        playerStatsArea = new JTextArea();
+        playerStatsArea.setEditable(false);
+        playerStatsArea.setFont(new Font("Arial", Font.BOLD, 16));
+        playerStatsArea.setBackground(new Color(230, 240, 255));
+        playerStatsArea.setBorder(BorderFactory.createTitledBorder("Player Stats (Money)"));
+
         logArea = new JTextArea();
         logArea.setEditable(false);
-        logArea.setFont(new Font("Arial", Font.PLAIN, 16));
+        logArea.setFont(new Font("Arial", Font.PLAIN, 14));
+        logArea.setBorder(BorderFactory.createTitledBorder("Game Logs"));
+
+        JPanel textPanels = new JPanel(new GridLayout(2, 1));
+        textPanels.add(new JScrollPane(playerStatsArea));
+        textPanels.add(new JScrollPane(logArea));
+
         sidePanel.add(controlPanel, BorderLayout.NORTH);
-        sidePanel.add(new JScrollPane(logArea), BorderLayout.CENTER);
+        sidePanel.add(textPanels, BorderLayout.CENTER);
 
         add(sidePanel, BorderLayout.EAST);
     }
@@ -112,8 +126,28 @@ public class BoardUI extends JFrame {
         } else {
             // only enable roll button if it's the player's turn and the game is ongoing
             boolean isMyTurn = (dto.currentPlayerIndex == myPlayerIndex);
+
+            if (dto.state == GameState.WAITING_FOR_BUY && isMyTurn && !isBuyDialogShowing) {
+                isBuyDialogShowing = true;
+
+                board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
+                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
+
+                int dialogResult = JOptionPane.showConfirmDialog(this,
+                        "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
+                        "Buy Property?",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE);
+
+                boolean wantsToBuy = (dialogResult == JOptionPane.YES_OPTION);
+
+                sender.sendBuyDecision(wantsToBuy);
+
+                isBuyDialogShowing = false; // Atrakiname
+            }
+
             rollBtn.setEnabled(dto.state == GameState.ONGOING && isMyTurn);
-            
+
             if (dto.state == GameState.ONGOING) {
                 if (isMyTurn) {
                     rollBtn.setText("Roll Dice (YOUR TURN)");
@@ -124,35 +158,77 @@ public class BoardUI extends JFrame {
                 }
             }
         }
-        
-        // Reset colors
-        for (JPanel panel : spacePanels) {
-            panel.setBackground(Color.WHITE);
-            panel.removeAll();
+
+        // Atnaujiname žaidėjų statistiką
+        if (dto.state == GameState.ONGOING) {
+            StringBuilder stats = new StringBuilder();
+            for (int i = 0; i < dto.players.size(); i++) {
+                Player p = dto.players.get(i);
+
+                stats.append(p.getName()).append(": $").append(p.getMoney());
+                if (i == dto.currentPlayerIndex) {
+                    stats.append("  <-- TURN");
+                }
+
+                StringBuilder ownedSpaces = new StringBuilder();
+                if (dto.board != null) {
+                    for (board.Space space : dto.board.getSpaces()) {
+                        if (space.getStrategy() instanceof board.PropertyStrategy) {
+                            board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+                            if (prop.getOwner() != null && prop.getOwner().getName().equals(p.getName())) {
+                                ownedSpaces.append(space.getName()).append(", ");
+                            }
+                        }
+                    }
+                }
+
+                if (ownedSpaces.length() > 0) {
+                    ownedSpaces.setLength(ownedSpaces.length() - 2);
+                    stats.append("\nOwned: ").append(ownedSpaces.toString());
+                } else {
+                    stats.append("\nOwned: None");
+                }
+
+                stats.append("\n\n");
+            }
+            playerStatsArea.setText(stats.toString());
         }
 
-        // add each players color to the space they are on
+        for (int i = 0; i < 40; i++) {
+            JPanel panel = spacePanels[i];
+            panel.setBackground(Color.WHITE);
+            panel.removeAll();
+
+            if (dto.board != null && dto.board.getSpace(i) != null) {
+                String spaceName = dto.board.getSpace(i).getName();
+                JLabel nameLabel = new JLabel("<html><div style='text-align: center; font-size: 9px;'>" + spaceName + "</div></html>");
+                nameLabel.setPreferredSize(new Dimension(80, 35));
+                nameLabel.setHorizontalAlignment(SwingConstants.CENTER);
+                panel.add(nameLabel);
+            }
+        }
+
         for (Player p : dto.players) {
             if (p.getPosition() >= 0 && p.getPosition() < 40) {
                 JPanel token = new JPanel();
                 token.setBackground(new Color(p.getColorRGB()));
-                token.setPreferredSize(new Dimension(30, 30));
+                token.setPreferredSize(new Dimension(20, 20));
                 token.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
                 spacePanels[p.getPosition()].add(token);
             }
         }
-        
+
         for (JPanel panel : spacePanels) {
             panel.revalidate();
             panel.repaint();
         }
-        
+
         repaint();
     }
-    
+
     public void showAlert(String msg) {
         logArea.append(msg + "\n");
-        
+
         JLabel label = new JLabel("<html><div style='text-align: center; margin: 30px; font-size: 24px; font-weight: bold;'>" + msg.replace("\n", "<br>") + "</div></html>");
         JOptionPane.showMessageDialog(this, label, "Alert", JOptionPane.INFORMATION_MESSAGE);
     }

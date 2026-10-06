@@ -102,4 +102,9 @@ public class GameClient implements MessageSender {
     public void sendRoll() {
         sendMessage(new Message(MessageType.ROLL_DICE, null));
     }
+
+    @Override
+    public void sendBuyDecision(boolean wantsToBuy) {
+        sendMessage(new Message(MessageType.BUY_DECISION, wantsToBuy));
+    }
 }

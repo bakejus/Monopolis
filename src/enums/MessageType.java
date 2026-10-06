@@ -7,5 +7,6 @@ public enum MessageType {
     START_GAME,
     GAME_UPDATE,
     ROLL_DICE,
-    ALERT
+    ALERT,
+    BUY_DECISION
 }

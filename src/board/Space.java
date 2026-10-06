@@ -17,6 +17,10 @@ public class Space implements Serializable {
         return name;
     }
 
+    public ISpaceStrategy getStrategy() {
+        return actionStrategy;
+    }
+
     public int getBoardIndex() {
         return boardIndex;
     }

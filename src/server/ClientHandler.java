@@ -74,6 +74,21 @@ public class ClientHandler implements Runnable {
                 GameServer.broadcast(new Message(MessageType.ALERT, alertMsg));
 
                 break;
+
+
+            case BUY_DECISION:
+                boolean wantsToBuy = (Boolean) msg.getPayload();
+
+                Player decidingPlayer = logic.getPlayers().get(logic.getDTO().currentPlayerIndex);
+
+                logic.handleBuyDecision(wantsToBuy);
+
+                GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+
+                if (!decidingPlayer.getLastLogMessage().isEmpty()) {
+                    GameServer.broadcast(new Message(MessageType.ALERT, decidingPlayer.getLastLogMessage()));
+                }
+                break;
                 
             default:
                 break;

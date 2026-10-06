@@ -3,5 +3,6 @@ package enums;
 public enum GameState {
     WAITING,
     ONGOING,
-    FINISHED
+    FINISHED,
+    WAITING_FOR_BUY
 }
