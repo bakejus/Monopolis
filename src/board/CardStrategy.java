@@ -1,7 +1,7 @@
 package board;
 import player.Player;
-
 import enums.CardType;
+import enums.CardAction;
 
 public class CardStrategy implements ISpaceStrategy {
     private final CardType cardType;
@@ -11,7 +11,38 @@ public class CardStrategy implements ISpaceStrategy {
     }
 
     @Override
-    public void executeStrategy(Player player, Board board){
-        // No code yet
+    public void executeStrategy(Player player, Board board) {
+        Card drawnCard = board.drawCard(cardType);
+        System.out.println(player.getName() + " drew a " + cardType + " card: " + drawnCard.getText());
+        player.setLastLogMessage("Card drawn: " + drawnCard.getText());
+
+        switch (drawnCard.getAction()) {
+            case COLLECT_MONEY:
+                player.setMoney(player.getMoney() + drawnCard.getAmount());
+                break;
+
+            case PAY_MONEY:
+                player.payMoney(drawnCard.getAmount());
+                break;
+
+            case MOVE_TO:
+                int targetPos = drawnCard.getAmount();
+                if (targetPos < player.getPosition() && targetPos != 10) {
+                    player.setMoney(player.getMoney() + 200);
+                }
+                player.setPosition(targetPos);
+                board.getSpace(targetPos).processPlayer(player, board);
+                break;
+
+            case GO_TO_JAIL:
+                player.setPosition(10);
+                player.setInJail(true);
+                player.setJailTimeLeft(3);
+                break;
+
+            case GET_OUT_OF_JAIL_FREE:
+                player.setGetOutOfJailFreeCards(player.getGetOutOfJailFreeCards() + 1);
+                break;
+        }
     }
 }

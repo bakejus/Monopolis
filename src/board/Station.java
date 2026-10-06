@@ -11,7 +11,20 @@ public class Station extends PropertyStrategy implements Serializable{
     }
 
     @Override
-    public void executeStrategy(Player player, Board board) {
-        // No code yet
+    protected int calculateRent(Player player, Board board) {
+        int ownedCount = 0;
+
+        for (Space space : board.getSpaces()) {
+            if (space.getStrategy() instanceof Station) {
+                Station station = (Station) space.getStrategy();
+                if (station.getOwner() != null && station.getOwner().equals(this.getOwner())) {
+                    ownedCount++;
+                }
+            }
+        }
+
+        if (ownedCount == 0) return 0;
+
+        return (int) (getRent() * Math.pow(baseMultiplier, ownedCount - 1));
     }
 }

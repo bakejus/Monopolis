@@ -10,6 +10,8 @@ public abstract class Player implements Serializable {
     private int getOutOfJailFreeCards;
     private boolean isInJail;
     private boolean isBankrupt;
+    private String lastLogMessage = "";
+    private int lastDiceRoll;
 
     public Player(String name, int startingMoney) {
         this.name = name;
@@ -26,4 +28,29 @@ public abstract class Player implements Serializable {
     public void setColorRGB(int colorRGB) { this.colorRGB = colorRGB; }
     public int getPosition() { return position; }
     public void setPosition(int position) { this.position = position; }
+
+    // Pinigų valdymas
+    public int getMoney() { return money; }
+    public void setMoney(int money) { this.money = money; }
+    public void payMoney(int amount) { this.money -= amount; }
+
+    // Kalėjimo statusas ir laikas
+    public boolean isInJail() { return isInJail; }
+    public void setInJail(boolean inJail) { this.isInJail = inJail; }
+    public int getJailTimeLeft() { return jailTimeLeft; }
+    public void setJailTimeLeft(int jailTimeLeft) { this.jailTimeLeft = jailTimeLeft; }
+
+    // „Išeik iš kalėjimo nemokamai“ kortelių valdymas
+    public int getGetOutOfJailFreeCards() { return getOutOfJailFreeCards; }
+    public void setGetOutOfJailFreeCards(int count) { this.getOutOfJailFreeCards = count; }
+
+    // Bankroto statusas
+    public boolean isBankrupt() { return isBankrupt; }
+    public void setBankrupt(boolean bankrupt) { this.isBankrupt = bankrupt; }
+
+    public String getLastLogMessage() { return lastLogMessage; }
+    public void setLastLogMessage(String lastLogMessage) { this.lastLogMessage = lastLogMessage; }
+
+    public int getLastDiceRoll() { return lastDiceRoll; }
+    public void setLastDiceRoll(int lastDiceRoll) { this.lastDiceRoll = lastDiceRoll; }
 }

@@ -1,12 +1,13 @@
 package board;
 import player.Player;
+import server.GameLogic;
 
-public abstract class PropertyStrategy implements ISpaceStrategy{
+public class PropertyStrategy implements ISpaceStrategy {
     private final int price;
     private final int rent;
     private final int mortgageValue;
-    private final boolean isMortgaged;
-    private final Player owner;
+    private boolean isMortgaged;
+    private Player owner;
 
     public PropertyStrategy(int price, int rent, int mortgageValue) {
         this.price = price;
@@ -16,8 +17,32 @@ public abstract class PropertyStrategy implements ISpaceStrategy{
         this.owner = null;
     }
 
+    public Player getOwner() { return owner; }
+    public void setOwner(Player owner) { this.owner = owner; }
+    public boolean isMortgaged() { return isMortgaged; }
+    public void setMortgaged(boolean mortgaged) { isMortgaged = mortgaged; }
+    public int getPrice() { return price; }
+    public int getRent() { return rent; }
+
+    protected int calculateRent(Player player, Board board) {
+        return this.getRent();
+    }
+
     @Override
     public void executeStrategy(Player player, Board board) {
-        // No code yet
+        if (owner == null) {
+            if (player.getMoney() >= price) {
+                GameLogic.getInstance().setGameState(enums.GameState.WAITING_FOR_BUY);
+            } else {
+                player.setLastLogMessage("Not enough money to buy this property ($" + price + ").");
+            }
+        } else if (owner.getName().equals(player.getName())) {
+            player.setLastLogMessage("Landed on your own property.");
+        } else if (!isMortgaged()) {
+            int actualRent = calculateRent(player, board);
+            player.payMoney(actualRent);
+            getOwner().setMoney(getOwner().getMoney() + actualRent);
+            player.setLastLogMessage("Paid $" + actualRent + " rent to " + getOwner().getName());
+        }
     }
 }

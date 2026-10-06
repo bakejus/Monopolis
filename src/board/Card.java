@@ -1,9 +1,8 @@
 package board;
 import enums.CardAction;
-
 import java.io.Serializable;
 
-public abstract class Card implements Serializable {
+public class Card implements Serializable {
     private final String text;
     private final int amount;
     private final CardAction action;
@@ -13,4 +12,8 @@ public abstract class Card implements Serializable {
         this.amount = amount;
         this.action = action;
     }
+
+    public String getText() { return text; }
+    public int getAmount() { return amount; }
+    public CardAction getAction() { return action; }
 }

@@ -10,6 +10,6 @@ public class TaxStrategy implements ISpaceStrategy {
 
     @Override
     public void executeStrategy(Player player, Board board) {
-        //player.payMoney(amount);
+        player.payMoney(amount);
     }
 }
