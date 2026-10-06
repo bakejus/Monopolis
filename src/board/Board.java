@@ -4,43 +4,41 @@ import enums.CardType;
 import enums.CardAction;
 
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
-import java.util.Collections;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class Board implements Serializable {
     private List<Space> spaces;
 
-    public Board() {
-        spaces = new ArrayList<>();
-        initializeStandardBoard();
-        initDecks();
+    public Board(IMonopolyFactory monopolyFactory, CardFactory cardFactory) {
+        spaces = monopolyFactory.createSpaceCollection();
+        chanceDeck = cardFactory.createCardCollection();
+        communityChestDeck = cardFactory.createCardCollection();
+        initializeStandardBoard(monopolyFactory);
+        initDecks(cardFactory);
     }
 
-    private void initializeRandomBoard() {
-        spaces.add(new Space("Start", 0, new StartStrategy(200)));
+    private void initializeRandomBoard(IMonopolyFactory monopolyFactory) {
+        spaces.add(monopolyFactory.createStartSpace("Start", 0, 200));
 
-        Random rand = new Random();
         for (int i = 1; i < 40; i++) {
-            int type = rand.nextInt(5);
+            int type = ThreadLocalRandom.current().nextInt(5);
             switch (type) {
                 case 0:
-                    spaces.add(new Space("Property " + i, i,
-                            new Property(100, 10, 50, 50, 2.0, 250, "Blue")
-                    ));
+                    spaces.add(monopolyFactory.createPropertySpace(
+                            "Property " + i, i, 100, 10, 50, 50, 2.0, 250, "Blue"));
                     break;
                 case 1:
-                    spaces.add(new Space("Tax " + i, i, new TaxStrategy(50)));
+                    spaces.add(monopolyFactory.createTaxSpace("Tax " + i, i, 50));
                     break;
                 case 2:
-                    spaces.add(new Space("Chance", i, new CardStrategy(CardType.CHANCE)));
+                    spaces.add(monopolyFactory.createCardSpace("Chance", i, CardType.CHANCE));
                     break;
                 case 3:
-                    spaces.add(new Space("Jail / Visiting", i, new JailStrategy(50, 3)));
+                    spaces.add(monopolyFactory.createJailSpace("Jail / Visiting", i, 50, 3));
                     break;
                 case 4:
-                    spaces.add(new Space("Free Parking", i, new FreeParkingStrategy()));
+                    spaces.add(monopolyFactory.createFreeParkingSpace("Free Parking", i));
                     break;
             }
         }
@@ -49,23 +47,25 @@ public class Board implements Serializable {
     private List<Card> chanceDeck;
     private List<Card> communityChestDeck;
 
-    private void initDecks() {
-        chanceDeck = new ArrayList<>();
-        communityChestDeck = new ArrayList<>();
-
+    private void initDecks(CardFactory cardFactory) {
         // 5 CHANCE kortelės
-        chanceDeck.add(new Card("Advance to GO (Collect $200)", 0, CardAction.MOVE_TO));
-        chanceDeck.add(new Card("Bank pays you dividend of $50", 50, CardAction.COLLECT_MONEY));
-        chanceDeck.add(new Card("Pay poor tax of $15", 15, CardAction.PAY_MONEY));
-        chanceDeck.add(new Card("Go directly to Jail", 10, CardAction.GO_TO_JAIL));
-        chanceDeck.add(new Card("Advance to Illinois Avenue", 24, CardAction.MOVE_TO));
+        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Advance to GO (Collect $200)", 0, CardAction.MOVE_TO));
+        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Bank pays you dividend of $50", 50, CardAction.COLLECT_MONEY));
+        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Pay poor tax of $15", 15, CardAction.PAY_MONEY));
+        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Go directly to Jail", 10, CardAction.GO_TO_JAIL));
+        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Advance to Illinois Avenue", 24, CardAction.MOVE_TO));
 
         // 5 COMMUNITY CHEST kortelės
-        communityChestDeck.add(new Card("Bank error in your favor. Collect $200", 200, CardAction.COLLECT_MONEY));
-        communityChestDeck.add(new Card("Doctor's fee. Pay $50", 50, CardAction.PAY_MONEY));
-        communityChestDeck.add(new Card("Get Out of Jail Free card", 1, CardAction.GET_OUT_OF_JAIL_FREE));
-        communityChestDeck.add(new Card("From sale of stock you get $50", 50, CardAction.COLLECT_MONEY));
-        communityChestDeck.add(new Card("Go directly to Jail", 10, CardAction.GO_TO_JAIL));
+        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
+                "Bank error in your favor. Collect $200", 200, CardAction.COLLECT_MONEY));
+        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
+                "Doctor's fee. Pay $50", 50, CardAction.PAY_MONEY));
+        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
+                "Get Out of Jail Free card", 1, CardAction.GET_OUT_OF_JAIL_FREE));
+        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
+                "From sale of stock you get $50", 50, CardAction.COLLECT_MONEY));
+        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
+                "Go directly to Jail", 10, CardAction.GO_TO_JAIL));
 
         java.util.Collections.shuffle(chanceDeck);
         java.util.Collections.shuffle(communityChestDeck);
@@ -78,64 +78,64 @@ public class Board implements Serializable {
         return drawn;
     }
 
-    private void initializeStandardBoard() {
+    private void initializeStandardBoard(IMonopolyFactory factory) {
         // Space: Pavadinimas, Indeksas, Strategija
 
         // Startas
-        spaces.add(new Space("GO", 0, new StartStrategy(200)));
+        spaces.add(factory.createStartSpace("GO", 0, 200));
 
         // Pirmas ketvirtis
-        spaces.add(new Space("Mediterranean Avenue", 1, new Property(60, 2, 30, 50, 2.0, 250, "Brown")));
-        spaces.add(new Space("Community Chest", 2, new CardStrategy(CardType.COMMUNITY_CHEST)));
-        spaces.add(new Space("Baltic Avenue", 3, new Property(60, 4, 30, 50, 2.0, 450, "Brown")));
-        spaces.add(new Space("Income Tax", 4, new TaxStrategy(200)));
-        spaces.add(new Space("Reading Railroad", 5, new Station(200, 25, 100, 1.0)));
-        spaces.add(new Space("Oriental Avenue", 6, new Property(100, 6, 50, 50, 2.0, 550, "LightBlue")));
-        spaces.add(new Space("Chance", 7, new CardStrategy(CardType.CHANCE)));
-        spaces.add(new Space("Vermont Avenue", 8, new Property(100, 6, 50, 50, 2.0, 550, "LightBlue")));
-        spaces.add(new Space("Connecticut Avenue", 9, new Property(120, 8, 60, 50, 2.0, 600, "LightBlue")));
+        spaces.add(factory.createPropertySpace("Mediterranean Avenue", 1, 60, 2, 30, 50, 2.0, 250, "Brown"));
+        spaces.add(factory.createCardSpace("Community Chest", 2, CardType.COMMUNITY_CHEST));
+        spaces.add(factory.createPropertySpace("Baltic Avenue", 3, 60, 4, 30, 50, 2.0, 450, "Brown"));
+        spaces.add(factory.createTaxSpace("Income Tax", 4, 200));
+        spaces.add(factory.createStationSpace("Reading Railroad", 5, 200, 25, 100, 1.0));
+        spaces.add(factory.createPropertySpace("Oriental Avenue", 6, 100, 6, 50, 50, 2.0, 550, "LightBlue"));
+        spaces.add(factory.createCardSpace("Chance", 7, CardType.CHANCE));
+        spaces.add(factory.createPropertySpace("Vermont Avenue", 8, 100, 6, 50, 50, 2.0, 550, "LightBlue"));
+        spaces.add(factory.createPropertySpace("Connecticut Avenue", 9, 120, 8, 60, 50, 2.0, 600, "LightBlue"));
 
         // Kalejimas / Lankymas
-        spaces.add(new Space("Just Visiting / In Jail", 10, new JailStrategy(50, 3)));
+        spaces.add(factory.createJailSpace("Just Visiting / In Jail", 10, 50, 3));
 
         // Antras ketvirtis
-        spaces.add(new Space("St. Charles Place", 11, new Property(140, 10, 70, 100, 2.0, 750, "Pink")));
-        spaces.add(new Space("Electric Company", 12, new Utility(150, 4, 75, 4.0)));
-        spaces.add(new Space("States Avenue", 13, new Property(140, 10, 70, 100, 2.0, 750, "Pink")));
-        spaces.add(new Space("Virginia Avenue", 14, new Property(160, 12, 80, 100, 2.0, 900, "Pink")));
-        spaces.add(new Space("Pennsylvania Railroad", 15, new Station(200, 25, 100, 1.0)));
-        spaces.add(new Space("St. James Place", 16, new Property(180, 14, 90, 100, 2.0, 950, "Orange")));
-        spaces.add(new Space("Community Chest", 17, new CardStrategy(CardType.COMMUNITY_CHEST)));
-        spaces.add(new Space("Tennessee Avenue", 18, new Property(180, 14, 90, 100, 2.0, 950, "Orange")));
-        spaces.add(new Space("New York Avenue", 19, new Property(200, 16, 100, 100, 2.0, 1000, "Orange")));
+        spaces.add(factory.createPropertySpace("St. Charles Place", 11, 140, 10, 70, 100, 2.0, 750, "Pink"));
+        spaces.add(factory.createUtilitySpace("Electric Company", 12, 150, 4, 75, 4.0));
+        spaces.add(factory.createPropertySpace("States Avenue", 13, 140, 10, 70, 100, 2.0, 750, "Pink"));
+        spaces.add(factory.createPropertySpace("Virginia Avenue", 14, 160, 12, 80, 100, 2.0, 900, "Pink"));
+        spaces.add(factory.createStationSpace("Pennsylvania Railroad", 15, 200, 25, 100, 1.0));
+        spaces.add(factory.createPropertySpace("St. James Place", 16, 180, 14, 90, 100, 2.0, 950, "Orange"));
+        spaces.add(factory.createCardSpace("Community Chest", 17, CardType.COMMUNITY_CHEST));
+        spaces.add(factory.createPropertySpace("Tennessee Avenue", 18, 180, 14, 90, 100, 2.0, 950, "Orange"));
+        spaces.add(factory.createPropertySpace("New York Avenue", 19, 200, 16, 100, 100, 2.0, 1000, "Orange"));
 
         // Nemokamas parkingas
-        spaces.add(new Space("Free Parking", 20, new FreeParkingStrategy()));
+        spaces.add(factory.createFreeParkingSpace("Free Parking", 20));
 
         // Trecias ketvirtis
-        spaces.add(new Space("Kentucky Avenue", 21, new Property(220, 18, 110, 150, 2.0, 1050, "Red")));
-        spaces.add(new Space("Chance", 22, new CardStrategy(CardType.CHANCE)));
-        spaces.add(new Space("Indiana Avenue", 23, new Property(220, 18, 110, 150, 2.0, 1050, "Red")));
-        spaces.add(new Space("Illinois Avenue", 24, new Property(240, 20, 120, 150, 2.0, 1100, "Red")));
-        spaces.add(new Space("B. & O. Railroad", 25, new Station(200, 25, 100, 1.0)));
-        spaces.add(new Space("Atlantic Avenue", 26, new Property(260, 22, 130, 150, 2.0, 1150, "Yellow")));
-        spaces.add(new Space("Ventnor Avenue", 27, new Property(260, 22, 130, 150, 2.0, 1150, "Yellow")));
-        spaces.add(new Space("Water Works", 28, new Utility(150, 4, 75, 4.0)));
-        spaces.add(new Space("Marvin Gardens", 29, new Property(280, 24, 140, 150, 2.0, 1200, "Yellow")));
+        spaces.add(factory.createPropertySpace("Kentucky Avenue", 21, 220, 18, 110, 150, 2.0, 1050, "Red"));
+        spaces.add(factory.createCardSpace("Chance", 22, CardType.CHANCE));
+        spaces.add(factory.createPropertySpace("Indiana Avenue", 23, 220, 18, 110, 150, 2.0, 1050, "Red"));
+        spaces.add(factory.createPropertySpace("Illinois Avenue", 24, 240, 20, 120, 150, 2.0, 1100, "Red"));
+        spaces.add(factory.createStationSpace("B. & O. Railroad", 25, 200, 25, 100, 1.0));
+        spaces.add(factory.createPropertySpace("Atlantic Avenue", 26, 260, 22, 130, 150, 2.0, 1150, "Yellow"));
+        spaces.add(factory.createPropertySpace("Ventnor Avenue", 27, 260, 22, 130, 150, 2.0, 1150, "Yellow"));
+        spaces.add(factory.createUtilitySpace("Water Works", 28, 150, 4, 75, 4.0));
+        spaces.add(factory.createPropertySpace("Marvin Gardens", 29, 280, 24, 140, 150, 2.0, 1200, "Yellow"));
 
         // Kalejimas (eiti i kalejima)
-        spaces.add(new Space("Go To Jail", 30, new GoToJailStrategy()));
+        spaces.add(factory.createGoToJailSpace("Go To Jail", 30));
 
         // Paskutinis ketvirtis
-        spaces.add(new Space("Pacific Avenue", 31, new Property(300, 26, 150, 200, 2.0, 1275, "Green")));
-        spaces.add(new Space("North Carolina Avenue", 32, new Property(300, 26, 150, 200, 2.0, 1275, "Green")));
-        spaces.add(new Space("Community Chest", 33, new CardStrategy(CardType.COMMUNITY_CHEST)));
-        spaces.add(new Space("Pennsylvania Avenue", 34, new Property(320, 28, 160, 200, 2.0, 1400, "Green")));
-        spaces.add(new Space("Short Line Railroad", 35, new Station(200, 25, 100, 1.0)));
-        spaces.add(new Space("Chance", 36, new CardStrategy(CardType.CHANCE)));
-        spaces.add(new Space("Park Place", 37, new Property(350, 35, 175, 200, 2.0, 1500, "DarkBlue")));
-        spaces.add(new Space("Luxury Tax", 38, new TaxStrategy(100)));
-        spaces.add(new Space("Boardwalk", 39, new Property(400, 50, 200, 200, 2.0, 2000, "DarkBlue")));
+        spaces.add(factory.createPropertySpace("Pacific Avenue", 31, 300, 26, 150, 200, 2.0, 1275, "Green"));
+        spaces.add(factory.createPropertySpace("North Carolina Avenue", 32, 300, 26, 150, 200, 2.0, 1275, "Green"));
+        spaces.add(factory.createCardSpace("Community Chest", 33, CardType.COMMUNITY_CHEST));
+        spaces.add(factory.createPropertySpace("Pennsylvania Avenue", 34, 320, 28, 160, 200, 2.0, 1400, "Green"));
+        spaces.add(factory.createStationSpace("Short Line Railroad", 35, 200, 25, 100, 1.0));
+        spaces.add(factory.createCardSpace("Chance", 36, CardType.CHANCE));
+        spaces.add(factory.createPropertySpace("Park Place", 37, 350, 35, 175, 200, 2.0, 1500, "DarkBlue"));
+        spaces.add(factory.createTaxSpace("Luxury Tax", 38, 100));
+        spaces.add(factory.createPropertySpace("Boardwalk", 39, 400, 50, 200, 200, 2.0, 2000, "DarkBlue"));
     }
 
     public List<Space> getSpaces() {

@@ -5,6 +5,8 @@ import java.util.List;
 
 import player.Player;
 import board.Board;
+import board.CardFactory;
+import board.ClassicMonopolyFactory;
 import board.Space;
 import enums.GameState;
 import network.GameStateDTO;
@@ -20,7 +22,7 @@ public class GameLogic {
     private GameLogic() {
         this.gameState = GameState.WAITING;
         this.players = new ArrayList<>();
-        this.board = new Board();
+        this.board = new Board(new ClassicMonopolyFactory(), new CardFactory());
         this.currentPlayerIndex = 0;
     }
 
