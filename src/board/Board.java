@@ -11,7 +11,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Board implements Serializable {
     private List<Space> spaces;
 
-    public Board(CardFactory cardFactory) {
+    public Board(Factory cardFactory) {
         spaces = new ArrayList<>();
         chanceDeck = cardFactory.createCardCollection();
         communityChestDeck = cardFactory.createCardCollection();
@@ -48,7 +48,7 @@ public class Board implements Serializable {
     private List<Card> chanceDeck;
     private List<Card> communityChestDeck;
 
-    private void initDecks(CardFactory cardFactory) {
+    private void initDecks(Factory cardFactory) {
         // 5 CHANCE kortelės
         chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Advance to GO (Collect $200)", 0, CardAction.MOVE_TO));
         chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Bank pays you dividend of $50", 50, CardAction.COLLECT_MONEY));

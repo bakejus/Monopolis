@@ -5,11 +5,13 @@ import enums.CardType;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CardFactory {
+public class CardFactory extends Factory {
+    @Override
     public List<Card> createCardCollection() {
         return new ArrayList<>();
     }
 
+    @Override
     public Card createCard(CardType type, String text, int amount, CardAction action) {
         switch (type) {
             case CHANCE:
