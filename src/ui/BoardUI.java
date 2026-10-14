@@ -4,6 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 import network.GameStateDTO;
+import player.BotPlayer;
 import player.Player;
 import enums.GameState;
 
@@ -69,11 +70,15 @@ public class BoardUI extends JFrame {
         JPanel sidePanel = new JPanel(new BorderLayout());
         sidePanel.setPreferredSize(new Dimension(350, 800)); // Made right side much wider
 
-        JPanel controlPanel = new JPanel(new GridLayout(2, 1));
+        JPanel controlPanel = new JPanel(new GridLayout(isServer ? 3 : 2, 1));
         startBtn = new JButton("Start Game");
         startBtn.setFont(new Font("Arial", Font.BOLD, 20));
         startBtn.setEnabled(false); // Disabled by default until 2 players join
         startBtn.addActionListener(e -> sender.sendStart());
+
+        JButton addBotBtn = new JButton("Add Bot");
+        addBotBtn.setFont(new Font("Arial", Font.BOLD, 20));
+        addBotBtn.addActionListener(e -> sender.sendAddBot());
 
         rollBtn = new JButton("Roll Dice");
         rollBtn.setFont(new Font("Arial", Font.BOLD, 20));
@@ -82,6 +87,7 @@ public class BoardUI extends JFrame {
 
         if (isServer) {
             rollBtn.setVisible(false);
+            controlPanel.add(addBotBtn);
         } else {
             startBtn.setVisible(false);
         }
@@ -116,13 +122,13 @@ public class BoardUI extends JFrame {
             logArea.append("- " + p.getName() + " (Color: " + new Color(p.getColorRGB()) + ")\n");
         }
         if (isServer) {
-            startBtn.setEnabled(players.size() >= 2);
+            startBtn.setEnabled(canStartGame(players));
         }
     }
 
     public void updateGameState(GameStateDTO dto, int myPlayerIndex) {
         if (isServer) {
-            startBtn.setEnabled(dto.state == GameState.WAITING && dto.players.size() >= 2);
+            startBtn.setEnabled(dto.state == GameState.WAITING && canStartGame(dto.players));
         } else {
             // only enable roll button if it's the player's turn and the game is ongoing
             boolean isMyTurn = (dto.currentPlayerIndex == myPlayerIndex);
@@ -224,6 +230,10 @@ public class BoardUI extends JFrame {
         }
 
         repaint();
+    }
+
+    private boolean canStartGame(List<Player> players) {
+        return players.size() >= 2 && players.stream().anyMatch(player -> !(player instanceof BotPlayer));
     }
 
     public void showAlert(String msg) {

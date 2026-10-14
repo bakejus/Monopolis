@@ -5,7 +5,6 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 import network.Message;
-import player.HumanPlayer;
 import player.Player;
 
 public class ClientHandler implements Runnable {
@@ -45,20 +44,18 @@ public class ClientHandler implements Runnable {
 
                 // assign a color to the player
                 int colorRGB = GameServer.PLAYER_COLORS[GameServer.clients.size() % GameServer.PLAYER_COLORS.length].getRGB();
-                player = new HumanPlayer(name, 1500);
-                player.setColorRGB(colorRGB);
-                logic.addPlayer(player);
-                
+                player = logic.addHumanPlayer(name, colorRGB);
+
                 // send this specific client their index
                 sendMessage(new Message(MessageType.ASSIGNED_INDEX, myIndex));
-                
+
                 GameServer.broadcast(new Message(MessageType.LOBBY_UPDATE, logic.getPlayers()));
                 break;
-                
+
             case ROLL_DICE:
                 int currIdx = logic.getDTO().currentPlayerIndex;
                 Player currPlayer = logic.getPlayers().get(currIdx);
-                
+
                 // verify that the player requesting the roll is the current player
                 if (currPlayer != this.player) {
                     return;
@@ -66,12 +63,14 @@ public class ClientHandler implements Runnable {
 
                 // roll dice
                 String alertMsg = logic.rollDice();
-                
+
                 // Broadcast updated state
                 GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
 
                 // Alert players
                 GameServer.broadcast(new Message(MessageType.ALERT, alertMsg));
+                GameServer.runBotTurns(logic);
+                GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
 
                 break;
 
@@ -88,6 +87,8 @@ public class ClientHandler implements Runnable {
                 if (!decidingPlayer.getLastLogMessage().isEmpty()) {
                     GameServer.broadcast(new Message(MessageType.ALERT, decidingPlayer.getLastLogMessage()));
                 }
+                GameServer.runBotTurns(logic);
+                GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
                 break;
                 
             default:

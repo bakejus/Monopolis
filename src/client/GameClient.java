@@ -99,6 +99,11 @@ public class GameClient implements MessageSender {
     }
 
     @Override
+    public void sendAddBot() {
+        // Bot players are added from the server lobby only.
+    }
+
+    @Override
     public void sendRoll() {
         sendMessage(new Message(MessageType.ROLL_DICE, null));
     }

@@ -13,8 +13,9 @@ public abstract class Player implements Serializable {
     private String lastLogMessage = "";
     private int lastDiceRoll;
 
-    public Player(String name, int startingMoney) {
+    public Player(String name, int startingMoney, int colorRGB) {
         this.name = name;
+        this.colorRGB = colorRGB;
         this.money = startingMoney;
         this.position = 0;
         this.jailTimeLeft = 0;

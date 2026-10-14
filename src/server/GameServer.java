@@ -27,9 +27,20 @@ public class GameServer {
                 @Override
                 public void sendStart() {
                     logic.startGame();
+                    runBotTurns(logic);
                     Message update = new Message(MessageType.GAME_UPDATE, logic.getDTO());
                     broadcast(update);
                     serverUI.updateGameState(logic.getDTO(), -1);
+                }
+
+                @Override
+                public void sendAddBot() {
+                    int playerCount = logic.getPlayers().size();
+                    String botName = "Bot " + (playerCount + 1);
+                    int colorRGB = PLAYER_COLORS[playerCount % PLAYER_COLORS.length].getRGB();
+                    if (logic.addBotPlayer(botName, colorRGB) != null) {
+                        broadcast(new Message(MessageType.LOBBY_UPDATE, logic.getPlayers()));
+                    }
                 }
 
                 @Override
@@ -71,6 +82,12 @@ public class GameServer {
         }
         for (ClientHandler client : clients) {
             client.sendMessage(msg);
+        }
+    }
+
+    public static void runBotTurns(GameLogic logic) {
+        for (String alert : logic.runBotTurns()) {
+            broadcast(new Message(MessageType.ALERT, alert));
         }
     }
 }

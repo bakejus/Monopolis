@@ -3,10 +3,13 @@ package server;
 import java.util.ArrayList;
 import java.util.List;
 
+import player.BotPlayer;
 import player.Player;
+import player.BotPlayerFactory;
+import player.HumanPlayerFactory;
+import player.IPlayerFactory;
 import board.Board;
 import board.CardFactory;
-import board.ClassicMonopolyFactory;
 import board.Space;
 import enums.GameState;
 import network.GameStateDTO;
@@ -22,7 +25,7 @@ public class GameLogic {
     private GameLogic() {
         this.gameState = GameState.WAITING;
         this.players = new ArrayList<>();
-        this.board = new Board(new ClassicMonopolyFactory(), new CardFactory());
+        this.board = new Board(new CardFactory());
         this.currentPlayerIndex = 0;
     }
 
@@ -37,17 +40,42 @@ public class GameLogic {
         this.gameState = state;
     }
 
-    public void addPlayer(Player player) {
-        if (gameState == GameState.WAITING) {
-            players.add(player);
+    public Player addHumanPlayer(String name, int colorRGB) {
+        return addPlayer(new HumanPlayerFactory(), name, colorRGB);
+    }
+
+    public Player addBotPlayer(String name, int colorRGB) {
+        return addPlayer(new BotPlayerFactory(), name, colorRGB);
+    }
+
+    private Player addPlayer(IPlayerFactory playerFactory, String name, int colorRGB) {
+        if (gameState != GameState.WAITING) {
+            return null;
         }
+
+        Player player = playerFactory.createPlayer(name, 1500, colorRGB);
+        players.add(player);
+        return player;
     }
 
     public void startGame() {
-        if (players.size() > 1) {
+        if (players.size() > 1 && players.stream().anyMatch(player -> !(player instanceof BotPlayer))) {
             gameState = GameState.ONGOING;
             currentPlayerIndex = 0;
         }
+    }
+
+    public List<String> runBotTurns() {
+        List<String> alerts = new ArrayList<>();
+        while (gameState == GameState.ONGOING
+                && players.get(currentPlayerIndex) instanceof BotPlayer) {
+            String alert = rollDice();
+            if (gameState == GameState.WAITING_FOR_BUY) {
+                handleBuyDecision(false);
+            }
+            alerts.add(alert);
+        }
+        return alerts;
     }
 
     public String rollDice() {
