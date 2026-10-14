@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import player.BotPlayer;
+import player.HumanPlayer;
 import player.Player;
 import player.BotPlayerFactory;
 import player.HumanPlayerFactory;
@@ -59,7 +60,10 @@ public class GameLogic {
     }
 
     public void startGame() {
-        if (players.size() > 1 && players.stream().anyMatch(player -> !(player instanceof BotPlayer))) {
+        long humanPlayerCount = players.stream()
+                .filter(player -> player instanceof HumanPlayer)
+                .count();
+        if (humanPlayerCount >= 2) {
             gameState = GameState.ONGOING;
             currentPlayerIndex = 0;
         }

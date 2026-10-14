@@ -4,7 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 import network.GameStateDTO;
-import player.BotPlayer;
+import player.HumanPlayer;
 import player.Player;
 import enums.GameState;
 
@@ -233,7 +233,7 @@ public class BoardUI extends JFrame {
     }
 
     private boolean canStartGame(List<Player> players) {
-        return players.size() >= 2 && players.stream().anyMatch(player -> !(player instanceof BotPlayer));
+        return players.stream().filter(player -> player instanceof HumanPlayer).count() >= 2;
     }
 
     public void showAlert(String msg) {
