@@ -12,11 +12,18 @@ import ui.BoardUI;
 import network.MessageSender;
 import player.Player;
 
-public class GameServer {
+public class GameServer extends Subject {
     private static final int PORT = 8080;
-    public static List<ClientHandler> clients = new ArrayList<>();
+    private static GameServer instance;
     public static final Color[] PLAYER_COLORS = {Color.RED, Color.BLUE, Color.GREEN, Color.YELLOW};
     private static BoardUI serverUI;
+
+    public static synchronized GameServer getInstance() {
+        if (instance == null) {
+            instance = new GameServer();
+        }
+        return instance;
+    }
 
     public static void main(String[] args) {
         System.out.println("Starting Game Server...");
@@ -60,7 +67,7 @@ public class GameServer {
             while (true) {
                 Socket socket = serverSocket.accept();
                 ClientHandler client = new ClientHandler(socket);
-                clients.add(client);
+                getInstance().attach(client);
                 new Thread(client).start();
             }
         } catch (Exception e) {
@@ -80,14 +87,14 @@ public class GameServer {
                 }
             });
         }
-        for (ClientHandler client : clients) {
-            client.sendMessage(msg);
-        }
+        getInstance().notifyObservers(msg);
     }
 
     public static void runBotTurns(GameLogic logic) {
-        for (String alert : logic.runBotTurns()) {
-            broadcast(new Message(MessageType.ALERT, alert));
+        List<String> botAlerts = logic.runBotTurns();
+        if (!botAlerts.isEmpty()) {
+            String combined = String.join("\n\n", botAlerts);
+            broadcast(new Message(MessageType.ALERT, combined));
         }
     }
 }

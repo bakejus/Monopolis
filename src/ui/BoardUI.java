@@ -18,6 +18,8 @@ public class BoardUI extends JFrame {
     private network.MessageSender sender;
     private boolean isServer;
     private boolean isBuyDialogShowing = false;
+    private JDialog activeAlertDialog;
+    private javax.swing.Timer alertAutoCloseTimer;
 
     public BoardUI(network.MessageSender sender, boolean isServer) {
         this.sender = sender;
@@ -83,7 +85,10 @@ public class BoardUI extends JFrame {
         rollBtn = new JButton("Roll Dice");
         rollBtn.setFont(new Font("Arial", Font.BOLD, 20));
         rollBtn.setEnabled(false);
-        rollBtn.addActionListener(e -> sender.sendRoll());
+        rollBtn.addActionListener(e -> {
+            closeActiveAlert();
+            sender.sendRoll();
+        });
 
         if (isServer) {
             rollBtn.setVisible(false);
@@ -225,6 +230,7 @@ public class BoardUI extends JFrame {
 
             // Pirkimo langas
             if (dto.state == GameState.WAITING_FOR_BUY && isMyTurn && !isBuyDialogShowing) {
+                closeActiveAlert();
                 isBuyDialogShowing = true;
 
                 board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
@@ -251,8 +257,29 @@ public class BoardUI extends JFrame {
 
     public void showAlert(String msg) {
         logArea.append(msg + "\n");
+        closeActiveAlert();
 
         JLabel label = new JLabel("<html><div style='text-align: center; margin: 30px; font-size: 24px; font-weight: bold;'>" + msg.replace("\n", "<br>") + "</div></html>");
-        JOptionPane.showMessageDialog(this, label, "Alert", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane pane = new JOptionPane(label, JOptionPane.INFORMATION_MESSAGE);
+        activeAlertDialog = pane.createDialog(this, "Alert");
+        activeAlertDialog.setModal(false);
+
+        // Auto-close after 3.5 seconds if no one rolls or updates beforehand
+        alertAutoCloseTimer = new javax.swing.Timer(3500, e -> closeActiveAlert());
+        alertAutoCloseTimer.setRepeats(false);
+        alertAutoCloseTimer.start();
+
+        activeAlertDialog.setVisible(true);
+    }
+
+    public void closeActiveAlert() {
+        if (alertAutoCloseTimer != null) {
+            alertAutoCloseTimer.stop();
+            alertAutoCloseTimer = null;
+        }
+        if (activeAlertDialog != null && activeAlertDialog.isShowing()) {
+            activeAlertDialog.dispose();
+            activeAlertDialog = null;
+        }
     }
 }
