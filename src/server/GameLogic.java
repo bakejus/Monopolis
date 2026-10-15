@@ -107,7 +107,11 @@ public class GameLogic {
                 if (current.getJailTimeLeft() <= 0) {
                     current.payMoney(50);
                     current.setInJail(false);
-                    current.setLastLogMessage("Served 3 turns. Paid $50 bail to get out.");
+
+                    String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 +
+                            ".\n3rd failed attempt! Paid $50 bail. You will move on your next turn.";
+                    currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+                    return alertMsg;
                 } else {
                     String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 + ".\nStill in jail! (" + current.getJailTimeLeft() + " turns left)";
                     currentPlayerIndex = (currentPlayerIndex + 1) % players.size();

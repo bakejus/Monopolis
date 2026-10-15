@@ -127,46 +127,8 @@ public class BoardUI extends JFrame {
     }
 
     public void updateGameState(GameStateDTO dto, int myPlayerIndex) {
-        if (isServer) {
-            startBtn.setEnabled(dto.state == GameState.WAITING && canStartGame(dto.players));
-        } else {
-            // only enable roll button if it's the player's turn and the game is ongoing
-            boolean isMyTurn = (dto.currentPlayerIndex == myPlayerIndex);
-
-            if (dto.state == GameState.WAITING_FOR_BUY && isMyTurn && !isBuyDialogShowing) {
-                isBuyDialogShowing = true;
-
-                board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
-                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
-
-                int dialogResult = JOptionPane.showConfirmDialog(this,
-                        "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
-                        "Buy Property?",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.QUESTION_MESSAGE);
-
-                boolean wantsToBuy = (dialogResult == JOptionPane.YES_OPTION);
-
-                sender.sendBuyDecision(wantsToBuy);
-
-                isBuyDialogShowing = false; // Atrakiname
-            }
-
-            rollBtn.setEnabled(dto.state == GameState.ONGOING && isMyTurn);
-
-            if (dto.state == GameState.ONGOING) {
-                if (isMyTurn) {
-                    rollBtn.setText("Roll Dice (YOUR TURN)");
-                    rollBtn.setBackground(Color.GREEN);
-                } else {
-                    rollBtn.setText("Waiting for turn...");
-                    rollBtn.setBackground(null);
-                }
-            }
-        }
-
-        // Atnaujiname žaidėjų statistiką
-        if (dto.state == GameState.ONGOING) {
+        // 1. Atnaujiname žaidėjų statistiką (pinigus ir turimą turtą)
+        if (dto.state == GameState.ONGOING || dto.state == GameState.WAITING_FOR_BUY) {
             StringBuilder stats = new StringBuilder();
             for (int i = 0; i < dto.players.size(); i++) {
                 Player p = dto.players.get(i);
@@ -202,34 +164,85 @@ public class BoardUI extends JFrame {
 
         for (int i = 0; i < 40; i++) {
             JPanel panel = spacePanels[i];
-            panel.setBackground(Color.WHITE);
-            panel.removeAll();
+
+            ISpaceView spaceView = new BasicSpaceView();
 
             if (dto.board != null && dto.board.getSpace(i) != null) {
-                String spaceName = dto.board.getSpace(i).getName();
-                JLabel nameLabel = new JLabel("<html><div style='text-align: center; font-size: 9px;'>" + spaceName + "</div></html>");
-                nameLabel.setPreferredSize(new Dimension(80, 35));
-                nameLabel.setHorizontalAlignment(SwingConstants.CENTER);
-                panel.add(nameLabel);
-            }
-        }
+                board.Space space = dto.board.getSpace(i);
 
-        for (Player p : dto.players) {
-            if (p.getPosition() >= 0 && p.getPosition() < 40) {
-                JPanel token = new JPanel();
-                token.setBackground(new Color(p.getColorRGB()));
-                token.setPreferredSize(new Dimension(20, 20));
-                token.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-                spacePanels[p.getPosition()].add(token);
-            }
-        }
+                // Dekoratorius: Pavadinimas ir fonas
+                Color headerColor = new Color(220, 220, 220); // Šviesiai pilka spalva
+                spaceView = new HeaderDecorator(spaceView, space.getName(), headerColor);
 
-        for (JPanel panel : spacePanels) {
+                // Dekoratorius: Savininkas ir kaina
+                if (space.getStrategy() instanceof board.PropertyStrategy) {
+                    board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+
+                    Color ownerColor = null;
+                    if (prop.getOwner() != null) {
+                        ownerColor = new Color(prop.getOwner().getColorRGB());
+                    }
+
+                    spaceView = new OwnerDecorator(spaceView, prop.getPrice(), ownerColor);
+                }
+            }
+
+            // Dekoratorius : Players tinklelis
+            java.util.List<Player> playersHere = new java.util.ArrayList<>();
+            for (Player p : dto.players) {
+                if (p.getPosition() == i) {
+                    playersHere.add(p);
+                }
+            }
+            if (!playersHere.isEmpty()) {
+                spaceView = new PlayersDecorator(spaceView, playersHere);
+            }
+
+            spaceView.render(panel);
             panel.revalidate();
             panel.repaint();
         }
 
         repaint();
+
+        // Mygtukai ir langas pirkimui
+        if (isServer) {
+            startBtn.setEnabled(dto.state == GameState.WAITING && canStartGame(dto.players));
+        } else {
+            boolean isMyTurn = (dto.currentPlayerIndex == myPlayerIndex);
+
+            rollBtn.setEnabled(dto.state == GameState.ONGOING && isMyTurn);
+
+            if (dto.state == GameState.ONGOING) {
+                if (isMyTurn) {
+                    rollBtn.setText("Roll Dice (YOUR TURN)");
+                    rollBtn.setBackground(Color.GREEN);
+                } else {
+                    rollBtn.setText("Waiting for turn...");
+                    rollBtn.setBackground(null);
+                }
+            }
+
+            // Pirkimo langas
+            if (dto.state == GameState.WAITING_FOR_BUY && isMyTurn && !isBuyDialogShowing) {
+                isBuyDialogShowing = true;
+
+                board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
+                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
+
+                int dialogResult = JOptionPane.showConfirmDialog(this,
+                        "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
+                        "Buy Property?",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE);
+
+                boolean wantsToBuy = (dialogResult == JOptionPane.YES_OPTION);
+
+                sender.sendBuyDecision(wantsToBuy);
+
+                isBuyDialogShowing = false; // Atrakiname
+            }
+        }
     }
 
     private boolean canStartGame(List<Player> players) {
