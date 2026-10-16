@@ -49,7 +49,7 @@ public class GameLogic {
     }
 
     private Player addPlayer(IPlayerFactory playerFactory, String name, int colorRGB) {
-        if (gameState != GameState.WAITING) {
+        if (gameState != GameState.WAITING || players.size() >= 4) {
             return null;
         }
 
