@@ -2,11 +2,13 @@ package ui;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 import network.GameStateDTO;
 import player.BotPlayer;
 import player.Player;
 import enums.GameState;
+import enums.MessageType;
 
 public class BoardUI extends JFrame {
     private JPanel boardPanel;
@@ -21,6 +23,8 @@ public class BoardUI extends JFrame {
     private boolean isGameOverShown = false;
     private JDialog activeAlertDialog;
     private javax.swing.Timer alertAutoCloseTimer;
+    private GameStateDTO latestState;
+    private int myIndex = -1;
 
     public BoardUI(network.MessageSender sender, boolean isServer) {
         this.sender = sender;
@@ -73,7 +77,7 @@ public class BoardUI extends JFrame {
         JPanel sidePanel = new JPanel(new BorderLayout());
         sidePanel.setPreferredSize(new Dimension(350, 800)); // Made right side much wider
 
-        JPanel controlPanel = new JPanel(new GridLayout(isServer ? 3 : 2, 1));
+        JPanel controlPanel = new JPanel(new GridLayout(3, 1));
         startBtn = new JButton("Start Game");
         startBtn.setFont(new Font("Arial", Font.BOLD, 20));
         startBtn.setEnabled(false); // Disabled by default until 2 players join
@@ -100,6 +104,13 @@ public class BoardUI extends JFrame {
 
         controlPanel.add(startBtn);
         controlPanel.add(rollBtn);
+
+        if (!isServer) {
+            JButton propertiesBtn = new JButton("My Properties");
+            propertiesBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            propertiesBtn.addActionListener(e -> showPropertiesDialog());
+            controlPanel.add(propertiesBtn);
+        }
 
         playerStatsArea = new JTextArea();
         playerStatsArea.setEditable(false);
@@ -133,9 +144,14 @@ public class BoardUI extends JFrame {
     }
 
     public void updateGameState(GameStateDTO dto, int myPlayerIndex) {
+        latestState = dto;
+        myIndex = myPlayerIndex;
+
         // 1. Atnaujiname žaidėjų statistiką (pinigus ir turimą turtą)
         if (dto.state != GameState.WAITING) {
             StringBuilder stats = new StringBuilder();
+            stats.append("Bank: ").append(dto.board.getBank().getHousesCount()).append(" houses, ")
+                    .append(dto.board.getBank().getHotelsCount()).append(" hotels left\n\n");
             for (int i = 0; i < dto.players.size(); i++) {
                 Player p = dto.players.get(i);
 
@@ -152,7 +168,7 @@ public class BoardUI extends JFrame {
                         if (space.getStrategy() instanceof board.PropertyStrategy) {
                             board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
                             if (prop.getOwner() != null && prop.getOwner().getName().equals(p.getName())) {
-                                ownedSpaces.append(space.getName()).append(", ");
+                                ownedSpaces.append(space.getName()).append(status(prop)).append(", ");
                             }
                         }
                     }
@@ -268,6 +284,52 @@ public class BoardUI extends JFrame {
 
     private boolean canStartGame(List<Player> players) {
         return players.size() >= 2 && players.stream().anyMatch(player -> !(player instanceof BotPlayer));
+    }
+
+    private void showPropertiesDialog() {
+        if (latestState == null || myIndex < 0) return;
+        Player me = latestState.players.get(myIndex);
+        List<Integer> mine = new ArrayList<>();
+        JComboBox<String> choice = new JComboBox<>();
+        choice.setFont(new Font("Arial", Font.PLAIN, 18));
+        for (board.Space space : latestState.board.getSpaces()) {
+            if (space.getStrategy() instanceof board.PropertyStrategy) {
+                board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+                if (prop.getOwner() == me) {
+                    mine.add(space.getBoardIndex());
+                    choice.addItem(space.getName() + status(prop));
+                }
+            }
+        }
+        if (mine.isEmpty()) {
+            showAlert("You don't own any properties.");
+            return;
+        }
+
+        MessageType[] actions = {MessageType.BUILD_HOUSE, MessageType.SELL_HOUSE, MessageType.MORTGAGE, MessageType.UNMORTGAGE};
+        String[] labels = {"Build", "Sell", "Mortgage", "Unmortgage"};
+        int picked = JOptionPane.showOptionDialog(this, choice, "My Properties",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, labels, labels[0]);
+        if (picked >= 0) {
+            sender.sendPropertyAction(actions[picked], mine.get(choice.getSelectedIndex()));
+        }
+    }
+
+    private static String status(board.PropertyStrategy prop) {
+        if (prop.isMortgaged()) {
+            return " (mortgaged)";
+        }
+        if (prop instanceof board.Property) {
+            int level = ((board.Property) prop).getLevel();
+            if (level == 5) {
+                return " (hotel)";
+            } else if (level == 1) {
+                return " (1 house)";
+            } else if (level > 1) {
+                return " (" + level + " houses)";
+            }
+        }
+        return "";
     }
 
     public void showAlert(String msg) {

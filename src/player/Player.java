@@ -46,13 +46,17 @@ public abstract class Player implements Serializable, IAccount {
     @Override
     public void absorbAssetsOf(IAccount debtor, Board board) {
         for (Space space : board.getSpaces()) {
-            if (space.getStrategy() instanceof PropertyStrategy property && property.getOwner() == debtor) {
-                property.setOwner(this);
+            if (space.getStrategy() instanceof PropertyStrategy) {
+                PropertyStrategy property = (PropertyStrategy) space.getStrategy();
+                if (property.getOwner() == debtor) {
+                    property.setOwner(this);
+                }
             }
         }
-        if (debtor instanceof Player bankrupt) {
-            getOutOfJailFreeCards += bankrupt.getOutOfJailFreeCards;
-            bankrupt.getOutOfJailFreeCards = 0;
+        if (debtor instanceof Player) {
+            Player bankrupt = (Player) debtor;
+            getOutOfJailFreeCards += bankrupt.getGetOutOfJailFreeCards();
+            bankrupt.setGetOutOfJailFreeCards(0);
         }
     }
 

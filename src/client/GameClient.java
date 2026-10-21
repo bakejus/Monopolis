@@ -112,4 +112,9 @@ public class GameClient implements MessageSender {
     public void sendBuyDecision(boolean wantsToBuy) {
         sendMessage(new Message(MessageType.BUY_DECISION, wantsToBuy));
     }
+
+    @Override
+    public void sendPropertyAction(MessageType action, int spaceIndex) {
+        sendMessage(new Message(action, spaceIndex));
+    }
 }

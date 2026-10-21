@@ -10,6 +10,7 @@ import player.HumanPlayerFactory;
 import player.IPlayerFactory;
 import board.Board;
 import board.CardFactory;
+import board.RealEstateFacade;
 import board.Space;
 import enums.GameState;
 import enums.PaymentResult;
@@ -25,6 +26,7 @@ public class GameLogic {
     private Board board;
     private int currentPlayerIndex;
     private int winnerIndex;
+    private final RealEstateFacade realEstate;
 
     private GameLogic() {
         this.gameState = GameState.WAITING;
@@ -32,6 +34,7 @@ public class GameLogic {
         this.board = new Board(new CardFactory());
         this.currentPlayerIndex = 0;
         this.winnerIndex = -1;
+        this.realEstate = new RealEstateFacade(board);
     }
 
     public static synchronized GameLogic getInstance() {
@@ -196,6 +199,7 @@ public class GameLogic {
 
     public List<Player> getPlayers() { return players; }
     public GameState getGameState() { return gameState; }
+    public RealEstateFacade getRealEstate() { return realEstate; }
     
     public GameStateDTO getDTO() {
         return new GameStateDTO(gameState, players, board, currentPlayerIndex, winnerIndex);

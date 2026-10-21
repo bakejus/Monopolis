@@ -8,5 +8,9 @@ public enum MessageType {
     GAME_UPDATE,
     ROLL_DICE,
     ALERT,
-    BUY_DECISION
+    BUY_DECISION,
+    BUILD_HOUSE,
+    SELL_HOUSE,
+    MORTGAGE,
+    UNMORTGAGE
 }

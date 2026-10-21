@@ -25,6 +25,7 @@ public class PropertyStrategy implements ISpaceStrategy {
     public void setMortgaged(boolean mortgaged) { isMortgaged = mortgaged; }
     public int getPrice() { return price; }
     public int getRent() { return rent; }
+    public int getMortgageValue() { return mortgageValue; }
 
     protected int calculateRent(Player player, Board board) {
         return this.getRent();

@@ -59,6 +59,10 @@ public class GameServer extends Subject {
                 public void sendBuyDecision(boolean buy) {
                     // server doesn't make buy decisions, for interface compatibility
                 }
+
+                @Override
+                public void sendPropertyAction(MessageType action, int spaceIndex) {
+                }
             }, true);
             serverUI.setVisible(true);
         });

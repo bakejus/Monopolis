@@ -49,12 +49,20 @@ public class ClientHandler implements Runnable, IObserver {
             case BUY_DECISION:
                 command = new BuyDecisionCommand(logic, (Boolean) msg.getPayload());
                 break;
+            case BUILD_HOUSE:
+            case SELL_HOUSE:
+            case MORTGAGE:
+            case UNMORTGAGE:
+                command = new ManagePropertyCommand(logic, this, msg.getType(), (Integer) msg.getPayload());
+                break;
             default:
                 break;
         }
 
         if (command != null) {
-            command.execute();
+            synchronized (logic) {
+                command.execute();
+            }
         }
     }
 
