@@ -9,6 +9,7 @@ import player.BotPlayer;
 import player.Player;
 import enums.GameState;
 import enums.MessageType;
+import economy.TradeOffer;
 
 public class BoardUI extends JFrame {
     private JPanel boardPanel;
@@ -77,7 +78,7 @@ public class BoardUI extends JFrame {
         JPanel sidePanel = new JPanel(new BorderLayout());
         sidePanel.setPreferredSize(new Dimension(350, 800)); // Made right side much wider
 
-        JPanel controlPanel = new JPanel(new GridLayout(3, 1));
+        JPanel controlPanel = new JPanel(new GridLayout(isServer ? 3 : 4, 1));
         startBtn = new JButton("Start Game");
         startBtn.setFont(new Font("Arial", Font.BOLD, 20));
         startBtn.setEnabled(false); // Disabled by default until 2 players join
@@ -110,6 +111,11 @@ public class BoardUI extends JFrame {
             propertiesBtn.setFont(new Font("Arial", Font.BOLD, 20));
             propertiesBtn.addActionListener(e -> showPropertiesDialog());
             controlPanel.add(propertiesBtn);
+
+            JButton tradeBtn = new JButton("Trade");
+            tradeBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            tradeBtn.addActionListener(e -> startTrade());
+            controlPanel.add(tradeBtn);
         }
 
         playerStatsArea = new JTextArea();
@@ -284,6 +290,59 @@ public class BoardUI extends JFrame {
 
     private boolean canStartGame(List<Player> players) {
         return players.size() >= 2 && players.stream().anyMatch(player -> !(player instanceof BotPlayer));
+    }
+
+    private void startTrade() {
+        if (latestState == null || myIndex < 0) return;
+        List<Integer> partners = new ArrayList<>();
+        JComboBox<String> choice = new JComboBox<>();
+        choice.setFont(new Font("Arial", Font.PLAIN, 18));
+        for (int i = 0; i < latestState.players.size(); i++) {
+            Player p = latestState.players.get(i);
+            if (i != myIndex && !p.isBankrupt() && !(p instanceof BotPlayer)) {
+                partners.add(i);
+                choice.addItem(p.getName());
+            }
+        }
+        if (partners.isEmpty()) {
+            showAlert("There's no one to trade with.");
+            return;
+        }
+
+        int answer = JOptionPane.showConfirmDialog(this, choice, "Trade with",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (answer == JOptionPane.OK_OPTION) {
+            TradeOffer offer = new TradeOffer(myIndex, partners.get(choice.getSelectedIndex()));
+            if (editTrade(null, offer)) {
+                sender.sendTradeOffer(offer);
+            }
+        }
+    }
+
+    public void showTradeOffer(TradeOffer offer) {
+        closeActiveAlert();
+        String[] options = {"Accept", "Reject", "Counter"};
+        int choice = JOptionPane.showOptionDialog(this, TradeDialog.describe(latestState, offer), "Trade offer",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+
+        if (choice == 0) {
+            sender.sendTradeResponse(MessageType.TRADE_ACCEPT, offer.getId());
+            return;
+        }
+        if (choice == 2) {
+            TradeOffer counter = offer.createCounterOffer();
+            if (editTrade(offer, counter)) {
+                sender.sendTradeOffer(counter);
+                return;
+            }
+        }
+        sender.sendTradeResponse(MessageType.TRADE_REJECT, offer.getId());
+    }
+
+    private boolean editTrade(TradeOffer original, TradeOffer draft) {
+        TradeDialog dialog = new TradeDialog(this, latestState, original, draft);
+        dialog.setVisible(true);
+        return dialog.isSent();
     }
 
     private void showPropertiesDialog() {

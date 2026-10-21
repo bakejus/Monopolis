@@ -16,6 +16,7 @@ import enums.GameState;
 import enums.PaymentResult;
 import economy.MandatoryPayment;
 import economy.OptionalPayment;
+import economy.TradeManager;
 import network.GameStateDTO;
 
 public class GameLogic {
@@ -27,6 +28,7 @@ public class GameLogic {
     private int currentPlayerIndex;
     private int winnerIndex;
     private final RealEstateFacade realEstate;
+    private final TradeManager tradeManager;
 
     private GameLogic() {
         this.gameState = GameState.WAITING;
@@ -35,6 +37,7 @@ public class GameLogic {
         this.currentPlayerIndex = 0;
         this.winnerIndex = -1;
         this.realEstate = new RealEstateFacade(board);
+        this.tradeManager = new TradeManager(board, players, realEstate);
     }
 
     public static synchronized GameLogic getInstance() {
@@ -200,6 +203,7 @@ public class GameLogic {
     public List<Player> getPlayers() { return players; }
     public GameState getGameState() { return gameState; }
     public RealEstateFacade getRealEstate() { return realEstate; }
+    public TradeManager getTradeManager() { return tradeManager; }
     
     public GameStateDTO getDTO() {
         return new GameStateDTO(gameState, players, board, currentPlayerIndex, winnerIndex);

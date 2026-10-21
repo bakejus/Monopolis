@@ -6,6 +6,7 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 import network.Message;
 import player.Player;
+import economy.TradeOffer;
 
 public class ClientHandler implements Runnable, IObserver {
     private Socket socket;
@@ -54,6 +55,13 @@ public class ClientHandler implements Runnable, IObserver {
             case MORTGAGE:
             case UNMORTGAGE:
                 command = new ManagePropertyCommand(logic, this, msg.getType(), (Integer) msg.getPayload());
+                break;
+            case TRADE_PROPOSE:
+                command = new ProposeTradeCommand(logic, this, (TradeOffer) msg.getPayload());
+                break;
+            case TRADE_ACCEPT:
+            case TRADE_REJECT:
+                command = new RespondTradeCommand(logic, this, (Integer) msg.getPayload(), msg.getType() == MessageType.TRADE_ACCEPT);
                 break;
             default:
                 break;

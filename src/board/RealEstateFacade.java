@@ -103,6 +103,14 @@ public class RealEstateFacade {
         }
     }
 
+    public boolean canTrade(int space) {
+        ISpaceStrategy strategy = board.getSpace(space).getStrategy();
+        if (strategy instanceof Property) {
+            return !rules.setHasBuildings(((Property) strategy).getColorGroup());
+        }
+        return true;
+    }
+
     private PropertyStrategy getOwnedProperty(Player player, int space) {
         ISpaceStrategy strategy = board.getSpace(space).getStrategy();
         if (strategy instanceof PropertyStrategy && ((PropertyStrategy) strategy).getOwner() == player) {

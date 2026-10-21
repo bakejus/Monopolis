@@ -12,5 +12,9 @@ public enum MessageType {
     BUILD_HOUSE,
     SELL_HOUSE,
     MORTGAGE,
-    UNMORTGAGE
+    UNMORTGAGE,
+    TRADE_PROPOSE,
+    TRADE_ACCEPT,
+    TRADE_REJECT,
+    TRADE_OFFER
 }

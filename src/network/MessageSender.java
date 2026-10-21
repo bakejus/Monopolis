@@ -1,5 +1,6 @@
 package network;
 
+import economy.TradeOffer;
 import enums.MessageType;
 
 public interface MessageSender {
@@ -8,4 +9,6 @@ public interface MessageSender {
     void sendRoll();
     void sendBuyDecision(boolean wantsToBuy);
     void sendPropertyAction(MessageType action, int spaceIndex);
+    void sendTradeOffer(TradeOffer offer);
+    void sendTradeResponse(MessageType response, int offerId);
 }
