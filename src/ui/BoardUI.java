@@ -18,6 +18,7 @@ public class BoardUI extends JFrame {
     private network.MessageSender sender;
     private boolean isServer;
     private boolean isBuyDialogShowing = false;
+    private boolean isGameOverShown = false;
     private JDialog activeAlertDialog;
     private javax.swing.Timer alertAutoCloseTimer;
 
@@ -133,13 +134,15 @@ public class BoardUI extends JFrame {
 
     public void updateGameState(GameStateDTO dto, int myPlayerIndex) {
         // 1. Atnaujiname žaidėjų statistiką (pinigus ir turimą turtą)
-        if (dto.state == GameState.ONGOING || dto.state == GameState.WAITING_FOR_BUY) {
+        if (dto.state != GameState.WAITING) {
             StringBuilder stats = new StringBuilder();
             for (int i = 0; i < dto.players.size(); i++) {
                 Player p = dto.players.get(i);
 
                 stats.append(p.getName()).append(": $").append(p.getMoney());
-                if (i == dto.currentPlayerIndex) {
+                if (p.isBankrupt()) {
+                    stats.append("  BANKRUPT");
+                } else if (i == dto.currentPlayerIndex && dto.state != GameState.FINISHED) {
                     stats.append("  <-- TURN");
                 }
 
@@ -226,6 +229,9 @@ public class BoardUI extends JFrame {
                     rollBtn.setText("Waiting for turn...");
                     rollBtn.setBackground(null);
                 }
+            } else if (dto.state == GameState.FINISHED) {
+                rollBtn.setText("Game over");
+                rollBtn.setBackground(null);
             }
 
             // Pirkimo langas
@@ -248,6 +254,15 @@ public class BoardUI extends JFrame {
 
                 isBuyDialogShowing = false; // Atrakiname
             }
+        }
+
+        if (dto.state == GameState.FINISHED && !isGameOverShown) {
+            isGameOverShown = true;
+            closeActiveAlert();
+            JOptionPane.showMessageDialog(this,
+                    "Game over! " + dto.players.get(dto.winnerIndex).getName() + " wins.",
+                    "Game Over",
+                    JOptionPane.INFORMATION_MESSAGE);
         }
     }
 

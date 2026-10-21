@@ -10,6 +10,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class Board implements Serializable {
     private List<Space> spaces;
+    private final Bank bank = new Bank();
 
     public Board(CardFactory cardFactory) {
         spaces = new ArrayList<>();
@@ -141,6 +142,10 @@ public class Board implements Serializable {
 
     public List<Space> getSpaces() {
         return spaces;
+    }
+
+    public Bank getBank() {
+        return bank;
     }
     
     public Space getSpace(int index) {

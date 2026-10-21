@@ -11,11 +11,13 @@ public class GameStateDTO implements Serializable {
     public List<Player> players;
     public Board board;
     public int currentPlayerIndex;
+    public int winnerIndex;
 
-    public GameStateDTO(GameState state, List<Player> players, Board board, int currentPlayerIndex) {
+    public GameStateDTO(GameState state, List<Player> players, Board board, int currentPlayerIndex, int winnerIndex) {
         this.state = state;
         this.players = players;
         this.board = board;
         this.currentPlayerIndex = currentPlayerIndex;
+        this.winnerIndex = winnerIndex;
     }
 }

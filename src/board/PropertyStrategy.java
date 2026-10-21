@@ -1,4 +1,6 @@
 package board;
+import economy.MandatoryPayment;
+import enums.PaymentResult;
 import player.Player;
 import server.GameLogic;
 
@@ -40,9 +42,9 @@ public class PropertyStrategy implements ISpaceStrategy {
             player.setLastLogMessage("Landed on your own property.");
         } else if (!isMortgaged()) {
             int actualRent = calculateRent(player, board);
-            player.payMoney(actualRent);
-            getOwner().setMoney(getOwner().getMoney() + actualRent);
-            player.setLastLogMessage("Paid $" + actualRent + " rent to " + getOwner().getName());
+            if (new MandatoryPayment(player, owner, actualRent, "rent", board).process() == PaymentResult.OK) {
+                player.setLastLogMessage("Paid $" + actualRent + " rent to " + owner.getName());
+            }
         }
     }
 }
