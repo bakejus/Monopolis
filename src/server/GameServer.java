@@ -11,6 +11,7 @@ import javax.swing.SwingUtilities;
 import ui.BoardUI;
 import network.MessageSender;
 import player.Player;
+import economy.TradeOffer;
 
 public class GameServer extends Subject {
     private static final int PORT = 8080;
@@ -59,6 +60,18 @@ public class GameServer extends Subject {
                 public void sendBuyDecision(boolean buy) {
                     // server doesn't make buy decisions, for interface compatibility
                 }
+
+                @Override
+                public void sendPropertyAction(MessageType action, int spaceIndex) {
+                }
+
+                @Override
+                public void sendTradeOffer(TradeOffer offer) {
+                }
+
+                @Override
+                public void sendTradeResponse(MessageType response, int offerId) {
+                }
             }, true);
             serverUI.setVisible(true);
         });
@@ -88,6 +101,16 @@ public class GameServer extends Subject {
             });
         }
         getInstance().notifyObservers(msg);
+    }
+
+    public static synchronized void sendTo(int playerIndex, Message msg) {
+        synchronized (getInstance().observers) {
+            for (IObserver observer : getInstance().observers) {
+                if (observer instanceof ClientHandler && ((ClientHandler) observer).getMyIndex() == playerIndex) {
+                    observer.update(msg);
+                }
+            }
+        }
     }
 
     public static void runBotTurns(GameLogic logic) {

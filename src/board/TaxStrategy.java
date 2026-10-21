@@ -1,4 +1,5 @@
 package board;
+import economy.MandatoryPayment;
 import player.Player;
 
 public class TaxStrategy implements ISpaceStrategy {
@@ -10,6 +11,6 @@ public class TaxStrategy implements ISpaceStrategy {
 
     @Override
     public void executeStrategy(Player player, Board board) {
-        player.payMoney(amount);
+        new MandatoryPayment(player, board.getBank(), amount, "tax", board).process();
     }
 }

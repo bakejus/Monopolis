@@ -1,7 +1,11 @@
 package player;
+import board.Board;
+import board.PropertyStrategy;
+import board.Space;
+import economy.IAccount;
 import java.io.Serializable;
 
-public abstract class Player implements Serializable {
+public abstract class Player implements Serializable, IAccount {
     private final String name;
     private int colorRGB;
     private int money;
@@ -32,8 +36,29 @@ public abstract class Player implements Serializable {
 
     // Pinigų valdymas
     public int getMoney() { return money; }
-    public void setMoney(int money) { this.money = money; }
-    public void payMoney(int amount) { this.money -= amount; }
+
+    @Override
+    public void deposit(int amount) { this.money += amount; }
+
+    @Override
+    public void withdraw(int amount) { this.money -= amount; }
+
+    @Override
+    public void absorbAssetsOf(IAccount debtor, Board board) {
+        for (Space space : board.getSpaces()) {
+            if (space.getStrategy() instanceof PropertyStrategy) {
+                PropertyStrategy property = (PropertyStrategy) space.getStrategy();
+                if (property.getOwner() == debtor) {
+                    property.setOwner(this);
+                }
+            }
+        }
+        if (debtor instanceof Player) {
+            Player bankrupt = (Player) debtor;
+            getOutOfJailFreeCards += bankrupt.getGetOutOfJailFreeCards();
+            bankrupt.setGetOutOfJailFreeCards(0);
+        }
+    }
 
     // Kalėjimo statusas ir laikas
     public boolean isInJail() { return isInJail; }

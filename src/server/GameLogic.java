@@ -10,8 +10,13 @@ import player.HumanPlayerFactory;
 import player.IPlayerFactory;
 import board.Board;
 import board.CardFactory;
+import board.RealEstateFacade;
 import board.Space;
 import enums.GameState;
+import enums.PaymentResult;
+import economy.MandatoryPayment;
+import economy.OptionalPayment;
+import economy.TradeManager;
 import network.GameStateDTO;
 
 public class GameLogic {
@@ -21,12 +26,18 @@ public class GameLogic {
     private List<Player> players;
     private Board board;
     private int currentPlayerIndex;
+    private int winnerIndex;
+    private final RealEstateFacade realEstate;
+    private final TradeManager tradeManager;
 
     private GameLogic() {
         this.gameState = GameState.WAITING;
         this.players = new ArrayList<>();
         this.board = new Board(new CardFactory());
         this.currentPlayerIndex = 0;
+        this.winnerIndex = -1;
+        this.realEstate = new RealEstateFacade(board);
+        this.tradeManager = new TradeManager(board, players, realEstate);
     }
 
     public static synchronized GameLogic getInstance() {
@@ -105,16 +116,16 @@ public class GameLogic {
                 current.setJailTimeLeft(current.getJailTimeLeft() - 1);
 
                 if (current.getJailTimeLeft() <= 0) {
-                    current.payMoney(50);
+                    PaymentResult bail = new MandatoryPayment(current, board.getBank(), 50, "bail", board).process();
                     current.setInJail(false);
 
-                    String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 +
-                            ".\n3rd failed attempt! Paid $50 bail. You will move on your next turn.";
-                    currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+                    String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 + ".\n3rd failed attempt! " +
+                            (bail == PaymentResult.OK ? "Paid $50 bail. You will move on your next turn." : current.getLastLogMessage());
+                    advanceTurn();
                     return alertMsg;
                 } else {
                     String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 + ".\nStill in jail! (" + current.getJailTimeLeft() + " turns left)";
-                    currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+                    advanceTurn();
                     return alertMsg;
                 }
             }
@@ -129,7 +140,7 @@ public class GameLogic {
         // Ar praejo starta
         String passGoMsg = "";
         if (rawNewPos >= 40) {
-            current.setMoney(current.getMoney() + 200);
+            new OptionalPayment(board.getBank(), current, 200, "passing GO").process();
             passGoMsg = " Passed GO and collected $200!";
         }
         // --------------------------------------------------
@@ -145,7 +156,7 @@ public class GameLogic {
         }
 
         if (gameState != GameState.WAITING_FOR_BUY) {
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            advanceTurn();
         }
 
         return alertMsg;
@@ -159,8 +170,7 @@ public class GameLogic {
             if (currentSpace.getStrategy() instanceof board.PropertyStrategy) {
                 board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
 
-                if (wantsToBuy && current.getMoney() >= prop.getPrice()) {
-                    current.payMoney(prop.getPrice());
+                if (wantsToBuy && new OptionalPayment(current, board.getBank(), prop.getPrice(), "buying").process() == PaymentResult.OK) {
                     prop.setOwner(current);
                     current.setLastLogMessage("Successfully bought " + currentSpace.getName() + " for $" + prop.getPrice() + "!");
                 } else {
@@ -169,14 +179,33 @@ public class GameLogic {
             }
 
             gameState = GameState.ONGOING;
-            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+            advanceTurn();
         }
+    }
+
+    private void advanceTurn() {
+        if (checkGameOver()) return;
+        do {
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        } while (players.get(currentPlayerIndex).isBankrupt());
+    }
+
+    private boolean checkGameOver() {
+        List<Player> active = players.stream().filter(p -> !p.isBankrupt()).toList();
+        if (active.size() > 1) {
+            return false;
+        }
+        winnerIndex = players.indexOf(active.get(0));
+        gameState = GameState.FINISHED;
+        return true;
     }
 
     public List<Player> getPlayers() { return players; }
     public GameState getGameState() { return gameState; }
+    public RealEstateFacade getRealEstate() { return realEstate; }
+    public TradeManager getTradeManager() { return tradeManager; }
     
     public GameStateDTO getDTO() {
-        return new GameStateDTO(gameState, players, board, currentPlayerIndex);
+        return new GameStateDTO(gameState, players, board, currentPlayerIndex, winnerIndex);
     }
 }
