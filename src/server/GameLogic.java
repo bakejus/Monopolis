@@ -208,4 +208,9 @@ public class GameLogic {
     public GameStateDTO getDTO() {
         return new GameStateDTO(gameState, players, board, currentPlayerIndex, winnerIndex);
     }
+
+    public void saveGame() {
+        IGameSaver saver = new JsonSaveAdapter(new JsonFileWriter(), "gamestate.json");
+        saver.save(getDTO());
+    }
 }

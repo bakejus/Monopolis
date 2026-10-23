@@ -78,7 +78,8 @@ public class BoardUI extends JFrame {
         JPanel sidePanel = new JPanel(new BorderLayout());
         sidePanel.setPreferredSize(new Dimension(350, 800)); // Made right side much wider
 
-        JPanel controlPanel = new JPanel(new GridLayout(isServer ? 3 : 4, 1));
+        // Tiek serveriui, tiek klientui skiriame 4 eilutes mygtukams
+        JPanel controlPanel = new JPanel(new GridLayout(4, 1));
         startBtn = new JButton("Start Game");
         startBtn.setFont(new Font("Arial", Font.BOLD, 20));
         startBtn.setEnabled(false); // Disabled by default until 2 players join
@@ -99,6 +100,15 @@ public class BoardUI extends JFrame {
         if (isServer) {
             rollBtn.setVisible(false);
             controlPanel.add(addBotBtn);
+
+            // --- NAUJAS MYGTUKAS: Žaidimo išsaugojimas per Adapterį ---
+            JButton saveBtn = new JButton("Save Game (JSON)");
+            saveBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            saveBtn.addActionListener(e -> {
+                server.GameLogic.getInstance().saveGame();
+                showAlert("Game successfully saved to gamestate.json!");
+            });
+            controlPanel.add(saveBtn);
         } else {
             startBtn.setVisible(false);
         }
