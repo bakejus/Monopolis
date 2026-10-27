@@ -1,21 +1,31 @@
 package economy;
 
-import java.io.Serializable;
+import board.Board;
+import board.PropertyStrategy;
+import player.Player;
 
-public class TradeOffer implements IPrototype<TradeOffer>, Cloneable, Serializable {
+import java.io.Serializable;
+import java.util.List;
+
+public class TradeOffer implements Serializable {
     private int id;
-    private int fromPlayer;
-    private int toPlayer;
-    private int revision;
-    private TradePackage give;
-    private TradePackage take;
+    private final int fromPlayer;
+    private final int toPlayer;
+    private final int revision;
+    private final TradePackage give;
+    private final TradePackage take;
 
     public TradeOffer(int fromPlayer, int toPlayer) {
+        this(0, fromPlayer, toPlayer, 1, new TradePackage(), new TradePackage());
+    }
+
+    private TradeOffer(int id, int fromPlayer, int toPlayer, int revision, TradePackage give, TradePackage take) {
+        this.id = id;
         this.fromPlayer = fromPlayer;
         this.toPlayer = toPlayer;
-        this.revision = 1;
-        this.give = new TradePackage();
-        this.take = new TradePackage();
+        this.revision = revision;
+        this.give = give;
+        this.take = take;
     }
 
     public int getId() { return id; }
@@ -26,26 +36,20 @@ public class TradeOffer implements IPrototype<TradeOffer>, Cloneable, Serializab
     public TradePackage getGive() { return give; }
     public TradePackage getTake() { return take; }
 
-    @Override
-    public TradeOffer copy() {
-        try {
-            TradeOffer copy = (TradeOffer) super.clone();
-            copy.give = give.copy();
-            copy.take = take.copy();
-            return copy;
-        } catch (CloneNotSupportedException e) {
-            throw new AssertionError(e);
-        }
+    public TradeOffer createCounterOffer() {
+        return new TradeOffer(id, toPlayer, fromPlayer, revision + 1, new TradePackage(take), new TradePackage(give));
     }
 
-    public TradeOffer createCounterOffer() {
-        TradeOffer counter = copy();
-        counter.fromPlayer = toPlayer;
-        counter.toPlayer = fromPlayer;
-        TradePackage side = counter.give;
-        counter.give = counter.take;
-        counter.take = side;
-        counter.revision++;
-        return counter;
+    public void applyTo(List<Player> players, Board board) {
+        Player from = players.get(fromPlayer);
+        Player to = players.get(toPlayer);
+        for (int space : give.getSpaceIndices()) {
+            ((PropertyStrategy) board.getSpace(space).getStrategy()).setOwner(to);
+        }
+        for (int space : take.getSpaceIndices()) {
+            ((PropertyStrategy) board.getSpace(space).getStrategy()).setOwner(from);
+        }
+        new OptionalPayment(from, to, give.getCash(), "trade").process();
+        new OptionalPayment(to, from, take.getCash(), "trade").process();
     }
 }

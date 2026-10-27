@@ -1,11 +1,12 @@
 package player;
 import board.Board;
+import board.IPrototype;
 import board.PropertyStrategy;
 import board.Space;
 import economy.IAccount;
 import java.io.Serializable;
 
-public abstract class Player implements Serializable, IAccount {
+public abstract class Player implements Serializable, IAccount, IPrototype<Player>, Cloneable {
     private final String name;
     private int colorRGB;
     private int money;
@@ -79,4 +80,13 @@ public abstract class Player implements Serializable, IAccount {
 
     public int getLastDiceRoll() { return lastDiceRoll; }
     public void setLastDiceRoll(int lastDiceRoll) { this.lastDiceRoll = lastDiceRoll; }
+
+    @Override
+    public Player copy() {
+        try {
+            return (Player) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
+    }
 }

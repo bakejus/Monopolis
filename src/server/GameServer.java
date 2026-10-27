@@ -120,4 +120,23 @@ public class GameServer extends Subject {
             broadcast(new Message(MessageType.ALERT, combined));
         }
     }
+
+    public static boolean loadGame(GameLogic logic) {
+        synchronized (logic) {
+            if (!logic.loadGame()) {
+                return false;
+            }
+            synchronized (getInstance().observers) {
+                for (IObserver observer : getInstance().observers) {
+                    if (observer instanceof ClientHandler && ((ClientHandler) observer).getPlayer() != null) {
+                        ClientHandler handler = (ClientHandler) observer;
+                        handler.setPlayer(logic.getPlayers().get(handler.getMyIndex()));
+                    }
+                }
+            }
+            broadcast(new Message(MessageType.ALERT, "The host loaded the last save."));
+            broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+            return true;
+        }
+    }
 }

@@ -60,14 +60,7 @@ public class TradeManager {
             from.setLastLogMessage("Trade failed: " + problem);
             to.setLastLogMessage("Trade failed: " + problem);
         } else {
-            for (int space : offer.getGive().getSpaceIndices()) {
-                ((PropertyStrategy) board.getSpace(space).getStrategy()).setOwner(to);
-            }
-            for (int space : offer.getTake().getSpaceIndices()) {
-                ((PropertyStrategy) board.getSpace(space).getStrategy()).setOwner(from);
-            }
-            new OptionalPayment(from, to, offer.getGive().getCash(), "trade").process();
-            new OptionalPayment(to, from, offer.getTake().getCash(), "trade").process();
+            offer.applyTo(players, board);
             from.setLastLogMessage(to.getName() + " accepted your offer.");
             to.setLastLogMessage("Trade with " + from.getName() + " done.");
         }

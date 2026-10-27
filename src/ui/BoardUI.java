@@ -102,13 +102,30 @@ public class BoardUI extends JFrame {
             controlPanel.add(addBotBtn);
 
             // --- NAUJAS MYGTUKAS: Žaidimo išsaugojimas per Adapterį ---
-            JButton saveBtn = new JButton("Save Game (JSON)");
+            JButton saveBtn = new JButton("Save Game");
             saveBtn.setFont(new Font("Arial", Font.BOLD, 20));
             saveBtn.addActionListener(e -> {
-                server.GameLogic.getInstance().saveGame();
-                showAlert("Game successfully saved to gamestate.json!");
+                String[] options = {"Memory", "JSON file"};
+                int choice = JOptionPane.showOptionDialog(this, "Where should the game be saved?", "Save Game",
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+                if (choice == 0) {
+                    server.GameLogic.getInstance().saveToMemory();
+                    showAlert("Game saved to memory.");
+                } else if (choice == 1) {
+                    server.GameLogic.getInstance().saveGame();
+                    showAlert("Game successfully saved to gamestate.json!");
+                }
             });
             controlPanel.add(saveBtn);
+
+            JButton loadBtn = new JButton("Load Game");
+            loadBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            loadBtn.addActionListener(e -> {
+                if (!server.GameServer.loadGame(server.GameLogic.getInstance())) {
+                    showAlert("Nothing to load from memory.");
+                }
+            });
+            controlPanel.add(loadBtn);
         } else {
             startBtn.setVisible(false);
         }

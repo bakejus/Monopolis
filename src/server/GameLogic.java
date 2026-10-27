@@ -27,8 +27,9 @@ public class GameLogic {
     private Board board;
     private int currentPlayerIndex;
     private int winnerIndex;
-    private final RealEstateFacade realEstate;
-    private final TradeManager tradeManager;
+    private RealEstateFacade realEstate;
+    private TradeManager tradeManager;
+    private GameStateDTO savedState;
 
     private GameLogic() {
         this.gameState = GameState.WAITING;
@@ -212,5 +213,24 @@ public class GameLogic {
     public void saveGame() {
         IGameSaver saver = new JsonSaveAdapter(new JsonFileWriter(), "gamestate.json");
         saver.save(getDTO());
+    }
+
+    public synchronized void saveToMemory() {
+        savedState = getDTO().copy();
+    }
+
+    public synchronized boolean loadGame() {
+        if (savedState == null || savedState.state == GameState.WAITING) {
+            return false;
+        }
+        GameStateDTO restored = savedState.copy();
+        gameState = restored.state;
+        players = restored.players;
+        board = restored.board;
+        currentPlayerIndex = restored.currentPlayerIndex;
+        winnerIndex = restored.winnerIndex;
+        realEstate = new RealEstateFacade(board);
+        tradeManager = new TradeManager(board, players, realEstate);
+        return true;
     }
 }

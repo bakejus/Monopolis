@@ -4,7 +4,7 @@ import enums.PaymentResult;
 import player.Player;
 import server.GameLogic;
 
-public class PropertyStrategy implements ISpaceStrategy {
+public class PropertyStrategy implements ISpaceStrategy, IPrototype<PropertyStrategy>, Cloneable {
     private final int price;
     private final int rent;
     private final int mortgageValue;
@@ -46,6 +46,15 @@ public class PropertyStrategy implements ISpaceStrategy {
             if (new MandatoryPayment(player, owner, actualRent, "rent", board).process() == PaymentResult.OK) {
                 player.setLastLogMessage("Paid $" + actualRent + " rent to " + owner.getName());
             }
+        }
+    }
+
+    @Override
+    public PropertyStrategy copy() {
+        try {
+            return (PropertyStrategy) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
         }
     }
 }

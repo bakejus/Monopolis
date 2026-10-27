@@ -2,15 +2,18 @@ package board;
 
 import enums.CardType;
 import enums.CardAction;
+import player.Player;
 
 import java.util.ArrayList;
 import java.io.Serializable;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class Board implements Serializable {
+public class Board implements Serializable, IPrototype<Board>, Cloneable {
     private List<Space> spaces;
-    private final Bank bank = new Bank();
+    private Bank bank = new Bank();
 
     public Board(CardFactory cardFactory) {
         spaces = new ArrayList<>();
@@ -18,6 +21,35 @@ public class Board implements Serializable {
         communityChestDeck = cardFactory.createCardCollection();
         initializeStandardBoard();
         initDecks(cardFactory);
+    }
+
+    @Override
+    public Board copy() {
+        return copy(new IdentityHashMap<>());
+    }
+
+    public Board copy(Map<Player, Player> copiedPlayers) {
+        try {
+            Board copy = (Board) super.clone();
+            copy.spaces = new ArrayList<>(spaces.size());
+            for (Space space : spaces) {
+                ISpaceStrategy strategy = space.getStrategy();
+                if (strategy instanceof PropertyStrategy) {
+                    PropertyStrategy property = ((PropertyStrategy) strategy).copy();
+                    if (property.getOwner() != null) {
+                        property.setOwner(copiedPlayers.computeIfAbsent(property.getOwner(), Player::copy));
+                    }
+                    strategy = property;
+                }
+                copy.spaces.add(new Space(space.getName(), space.getBoardIndex(), strategy));
+            }
+            copy.bank = bank.copy();
+            copy.chanceDeck = new ArrayList<>(chanceDeck);
+            copy.communityChestDeck = new ArrayList<>(communityChestDeck);
+            return copy;
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private void initializeRandomBoard() {

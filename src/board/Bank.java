@@ -2,7 +2,7 @@ package board;
 import economy.IAccount;
 import java.io.Serializable;
 
-public class Bank implements IAccount, Serializable {
+public class Bank implements IAccount, Serializable, IPrototype<Bank>, Cloneable {
     private int housesCount = 32;
     private int hotelsCount = 12;
 
@@ -44,6 +44,15 @@ public class Bank implements IAccount, Serializable {
                     }
                 }
             }
+        }
+    }
+
+    @Override
+    public Bank copy() {
+        try {
+            return (Bank) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
         }
     }
 }
