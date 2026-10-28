@@ -1,4 +1,5 @@
 package board;
+import economy.OptionalPayment;
 import player.Player;
 
 public class StartStrategy implements ISpaceStrategy{
@@ -11,6 +12,6 @@ public class StartStrategy implements ISpaceStrategy{
     @Override
     public void executeStrategy(Player player, Board board) {
         // Guanama + passBonus jeigu atsistojama tiksliai ant langelio
-        player.setMoney(player.getMoney() + passBonus);
+        new OptionalPayment(board.getBank(), player, passBonus, "landing on GO").process();
     }
 }

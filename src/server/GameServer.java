@@ -11,12 +11,20 @@ import javax.swing.SwingUtilities;
 import ui.BoardUI;
 import network.MessageSender;
 import player.Player;
+import economy.TradeOffer;
 
-public class GameServer {
+public class GameServer extends Subject {
     private static final int PORT = 8080;
-    public static List<ClientHandler> clients = new ArrayList<>();
+    private static GameServer instance;
     public static final Color[] PLAYER_COLORS = {Color.RED, Color.BLUE, Color.GREEN, Color.YELLOW};
     private static BoardUI serverUI;
+
+    public static synchronized GameServer getInstance() {
+        if (instance == null) {
+            instance = new GameServer();
+        }
+        return instance;
+    }
 
     public static void main(String[] args) {
         System.out.println("Starting Game Server...");
@@ -52,6 +60,18 @@ public class GameServer {
                 public void sendBuyDecision(boolean buy) {
                     // server doesn't make buy decisions, for interface compatibility
                 }
+
+                @Override
+                public void sendPropertyAction(MessageType action, int spaceIndex) {
+                }
+
+                @Override
+                public void sendTradeOffer(TradeOffer offer) {
+                }
+
+                @Override
+                public void sendTradeResponse(MessageType response, int offerId) {
+                }
             }, true);
             serverUI.setVisible(true);
         });
@@ -60,7 +80,7 @@ public class GameServer {
             while (true) {
                 Socket socket = serverSocket.accept();
                 ClientHandler client = new ClientHandler(socket);
-                clients.add(client);
+                getInstance().attach(client);
                 new Thread(client).start();
             }
         } catch (Exception e) {
@@ -80,14 +100,43 @@ public class GameServer {
                 }
             });
         }
-        for (ClientHandler client : clients) {
-            client.sendMessage(msg);
+        getInstance().notifyObservers(msg);
+    }
+
+    public static synchronized void sendTo(int playerIndex, Message msg) {
+        synchronized (getInstance().observers) {
+            for (IObserver observer : getInstance().observers) {
+                if (observer instanceof ClientHandler && ((ClientHandler) observer).getMyIndex() == playerIndex) {
+                    observer.update(msg);
+                }
+            }
         }
     }
 
     public static void runBotTurns(GameLogic logic) {
-        for (String alert : logic.runBotTurns()) {
-            broadcast(new Message(MessageType.ALERT, alert));
+        List<String> botAlerts = logic.runBotTurns();
+        if (!botAlerts.isEmpty()) {
+            String combined = String.join("\n\n", botAlerts);
+            broadcast(new Message(MessageType.ALERT, combined));
+        }
+    }
+
+    public static boolean loadGame(GameLogic logic) {
+        synchronized (logic) {
+            if (!logic.loadGame()) {
+                return false;
+            }
+            synchronized (getInstance().observers) {
+                for (IObserver observer : getInstance().observers) {
+                    if (observer instanceof ClientHandler && ((ClientHandler) observer).getPlayer() != null) {
+                        ClientHandler handler = (ClientHandler) observer;
+                        handler.setPlayer(logic.getPlayers().get(handler.getMyIndex()));
+                    }
+                }
+            }
+            broadcast(new Message(MessageType.ALERT, "The host loaded the last save."));
+            broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+            return true;
         }
     }
 }

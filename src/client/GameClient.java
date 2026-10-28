@@ -12,6 +12,7 @@ import network.GameStateDTO;
 import network.MessageSender;
 import ui.BoardUI;
 import player.Player;
+import economy.TradeOffer;
 
 public class GameClient implements MessageSender {
     private static final String SERVER_IP = "127.0.0.1";
@@ -77,6 +78,9 @@ public class GameClient implements MessageSender {
                 case ALERT:
                     ui.showAlert((String) msg.getPayload());
                     break;
+                case TRADE_OFFER:
+                    ui.showTradeOffer((TradeOffer) msg.getPayload());
+                    break;
             }
         });
     }
@@ -111,5 +115,20 @@ public class GameClient implements MessageSender {
     @Override
     public void sendBuyDecision(boolean wantsToBuy) {
         sendMessage(new Message(MessageType.BUY_DECISION, wantsToBuy));
+    }
+
+    @Override
+    public void sendPropertyAction(MessageType action, int spaceIndex) {
+        sendMessage(new Message(action, spaceIndex));
+    }
+
+    @Override
+    public void sendTradeOffer(TradeOffer offer) {
+        sendMessage(new Message(MessageType.TRADE_PROPOSE, offer));
+    }
+
+    @Override
+    public void sendTradeResponse(MessageType response, int offerId) {
+        sendMessage(new Message(response, offerId));
     }
 }

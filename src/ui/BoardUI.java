@@ -2,11 +2,14 @@ package ui;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 import network.GameStateDTO;
 import player.HumanPlayer;
 import player.Player;
 import enums.GameState;
+import enums.MessageType;
+import economy.TradeOffer;
 
 public class BoardUI extends JFrame {
     private JPanel boardPanel;
@@ -18,6 +21,11 @@ public class BoardUI extends JFrame {
     private network.MessageSender sender;
     private boolean isServer;
     private boolean isBuyDialogShowing = false;
+    private boolean isGameOverShown = false;
+    private JDialog activeAlertDialog;
+    private javax.swing.Timer alertAutoCloseTimer;
+    private GameStateDTO latestState;
+    private int myIndex = -1;
 
     public BoardUI(network.MessageSender sender, boolean isServer) {
         this.sender = sender;
@@ -70,7 +78,8 @@ public class BoardUI extends JFrame {
         JPanel sidePanel = new JPanel(new BorderLayout());
         sidePanel.setPreferredSize(new Dimension(350, 800)); // Made right side much wider
 
-        JPanel controlPanel = new JPanel(new GridLayout(isServer ? 3 : 2, 1));
+        // Tiek serveriui, tiek klientui skiriame 4 eilutes mygtukams
+        JPanel controlPanel = new JPanel(new GridLayout(4, 1));
         startBtn = new JButton("Start Game");
         startBtn.setFont(new Font("Arial", Font.BOLD, 20));
         startBtn.setEnabled(false); // Disabled by default until 2 players join
@@ -83,17 +92,58 @@ public class BoardUI extends JFrame {
         rollBtn = new JButton("Roll Dice");
         rollBtn.setFont(new Font("Arial", Font.BOLD, 20));
         rollBtn.setEnabled(false);
-        rollBtn.addActionListener(e -> sender.sendRoll());
+        rollBtn.addActionListener(e -> {
+            closeActiveAlert();
+            sender.sendRoll();
+        });
 
         if (isServer) {
             rollBtn.setVisible(false);
             controlPanel.add(addBotBtn);
+
+            // --- NAUJAS MYGTUKAS: Žaidimo išsaugojimas per Adapterį ---
+            JButton saveBtn = new JButton("Save Game");
+            saveBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            saveBtn.addActionListener(e -> {
+                String[] options = {"Memory", "JSON file"};
+                int choice = JOptionPane.showOptionDialog(this, "Where should the game be saved?", "Save Game",
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+                if (choice == 0) {
+                    server.GameLogic.getInstance().saveToMemory();
+                    showAlert("Game saved to memory.");
+                } else if (choice == 1) {
+                    server.GameLogic.getInstance().saveGame();
+                    showAlert("Game successfully saved to gamestate.json!");
+                }
+            });
+            controlPanel.add(saveBtn);
+
+            JButton loadBtn = new JButton("Load Game");
+            loadBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            loadBtn.addActionListener(e -> {
+                if (!server.GameServer.loadGame(server.GameLogic.getInstance())) {
+                    showAlert("Nothing to load from memory.");
+                }
+            });
+            controlPanel.add(loadBtn);
         } else {
             startBtn.setVisible(false);
         }
 
         controlPanel.add(startBtn);
         controlPanel.add(rollBtn);
+
+        if (!isServer) {
+            JButton propertiesBtn = new JButton("My Properties");
+            propertiesBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            propertiesBtn.addActionListener(e -> showPropertiesDialog());
+            controlPanel.add(propertiesBtn);
+
+            JButton tradeBtn = new JButton("Trade");
+            tradeBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            tradeBtn.addActionListener(e -> startTrade());
+            controlPanel.add(tradeBtn);
+        }
 
         playerStatsArea = new JTextArea();
         playerStatsArea.setEditable(false);
@@ -127,52 +177,21 @@ public class BoardUI extends JFrame {
     }
 
     public void updateGameState(GameStateDTO dto, int myPlayerIndex) {
-        if (isServer) {
-            startBtn.setEnabled(dto.state == GameState.WAITING && canStartGame(dto.players));
-        } else {
-            // only enable roll button if it's the player's turn and the game is ongoing
-            boolean isMyTurn = (dto.currentPlayerIndex == myPlayerIndex);
+        latestState = dto;
+        myIndex = myPlayerIndex;
 
-            if (dto.state == GameState.WAITING_FOR_BUY && isMyTurn && !isBuyDialogShowing) {
-                isBuyDialogShowing = true;
-
-                board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
-                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
-
-                int dialogResult = JOptionPane.showConfirmDialog(this,
-                        "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
-                        "Buy Property?",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.QUESTION_MESSAGE);
-
-                boolean wantsToBuy = (dialogResult == JOptionPane.YES_OPTION);
-
-                sender.sendBuyDecision(wantsToBuy);
-
-                isBuyDialogShowing = false; // Atrakiname
-            }
-
-            rollBtn.setEnabled(dto.state == GameState.ONGOING && isMyTurn);
-
-            if (dto.state == GameState.ONGOING) {
-                if (isMyTurn) {
-                    rollBtn.setText("Roll Dice (YOUR TURN)");
-                    rollBtn.setBackground(Color.GREEN);
-                } else {
-                    rollBtn.setText("Waiting for turn...");
-                    rollBtn.setBackground(null);
-                }
-            }
-        }
-
-        // Atnaujiname žaidėjų statistiką
-        if (dto.state == GameState.ONGOING) {
+        // 1. Atnaujiname žaidėjų statistiką (pinigus ir turimą turtą)
+        if (dto.state != GameState.WAITING) {
             StringBuilder stats = new StringBuilder();
+            stats.append("Bank: ").append(dto.board.getBank().getHousesCount()).append(" houses, ")
+                    .append(dto.board.getBank().getHotelsCount()).append(" hotels left\n\n");
             for (int i = 0; i < dto.players.size(); i++) {
                 Player p = dto.players.get(i);
 
                 stats.append(p.getName()).append(": $").append(p.getMoney());
-                if (i == dto.currentPlayerIndex) {
+                if (p.isBankrupt()) {
+                    stats.append("  BANKRUPT");
+                } else if (i == dto.currentPlayerIndex && dto.state != GameState.FINISHED) {
                     stats.append("  <-- TURN");
                 }
 
@@ -182,7 +201,7 @@ public class BoardUI extends JFrame {
                         if (space.getStrategy() instanceof board.PropertyStrategy) {
                             board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
                             if (prop.getOwner() != null && prop.getOwner().getName().equals(p.getName())) {
-                                ownedSpaces.append(space.getName()).append(", ");
+                                ownedSpaces.append(space.getName()).append(status(prop)).append(", ");
                             }
                         }
                     }
@@ -202,44 +221,228 @@ public class BoardUI extends JFrame {
 
         for (int i = 0; i < 40; i++) {
             JPanel panel = spacePanels[i];
-            panel.setBackground(Color.WHITE);
-            panel.removeAll();
+
+            ISpaceView spaceView = new BasicSpaceView();
 
             if (dto.board != null && dto.board.getSpace(i) != null) {
-                String spaceName = dto.board.getSpace(i).getName();
-                JLabel nameLabel = new JLabel("<html><div style='text-align: center; font-size: 9px;'>" + spaceName + "</div></html>");
-                nameLabel.setPreferredSize(new Dimension(80, 35));
-                nameLabel.setHorizontalAlignment(SwingConstants.CENTER);
-                panel.add(nameLabel);
-            }
-        }
+                board.Space space = dto.board.getSpace(i);
 
-        for (Player p : dto.players) {
-            if (p.getPosition() >= 0 && p.getPosition() < 40) {
-                JPanel token = new JPanel();
-                token.setBackground(new Color(p.getColorRGB()));
-                token.setPreferredSize(new Dimension(20, 20));
-                token.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-                spacePanels[p.getPosition()].add(token);
-            }
-        }
+                // Dekoratorius: Pavadinimas ir fonas
+                Color headerColor = new Color(220, 220, 220); // Šviesiai pilka spalva
+                spaceView = new HeaderDecorator(spaceView, space.getName(), headerColor);
 
-        for (JPanel panel : spacePanels) {
+                // Dekoratorius: Savininkas ir kaina
+                if (space.getStrategy() instanceof board.PropertyStrategy) {
+                    board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+
+                    Color ownerColor = null;
+                    if (prop.getOwner() != null) {
+                        ownerColor = new Color(prop.getOwner().getColorRGB());
+                    }
+
+                    spaceView = new OwnerDecorator(spaceView, prop.getPrice(), ownerColor);
+                }
+            }
+
+            // Dekoratorius : Players tinklelis
+            java.util.List<Player> playersHere = new java.util.ArrayList<>();
+            for (Player p : dto.players) {
+                if (p.getPosition() == i) {
+                    playersHere.add(p);
+                }
+            }
+            if (!playersHere.isEmpty()) {
+                spaceView = new PlayersDecorator(spaceView, playersHere);
+            }
+
+            spaceView.render(panel);
             panel.revalidate();
             panel.repaint();
         }
 
         repaint();
+
+        // Mygtukai ir langas pirkimui
+        if (isServer) {
+            startBtn.setEnabled(dto.state == GameState.WAITING && canStartGame(dto.players));
+        } else {
+            boolean isMyTurn = (dto.currentPlayerIndex == myPlayerIndex);
+
+            rollBtn.setEnabled(dto.state == GameState.ONGOING && isMyTurn);
+
+            if (dto.state == GameState.ONGOING) {
+                if (isMyTurn) {
+                    rollBtn.setText("Roll Dice (YOUR TURN)");
+                    rollBtn.setBackground(Color.GREEN);
+                } else {
+                    rollBtn.setText("Waiting for turn...");
+                    rollBtn.setBackground(null);
+                }
+            } else if (dto.state == GameState.FINISHED) {
+                rollBtn.setText("Game over");
+                rollBtn.setBackground(null);
+            }
+
+            // Pirkimo langas
+            if (dto.state == GameState.WAITING_FOR_BUY && isMyTurn && !isBuyDialogShowing) {
+                closeActiveAlert();
+                isBuyDialogShowing = true;
+
+                board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
+                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
+
+                int dialogResult = JOptionPane.showConfirmDialog(this,
+                        "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
+                        "Buy Property?",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE);
+
+                boolean wantsToBuy = (dialogResult == JOptionPane.YES_OPTION);
+
+                sender.sendBuyDecision(wantsToBuy);
+
+                isBuyDialogShowing = false; // Atrakiname
+            }
+        }
+
+        if (dto.state == GameState.FINISHED && !isGameOverShown) {
+            isGameOverShown = true;
+            closeActiveAlert();
+            JOptionPane.showMessageDialog(this,
+                    "Game over! " + dto.players.get(dto.winnerIndex).getName() + " wins.",
+                    "Game Over",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
     }
 
     private boolean canStartGame(List<Player> players) {
         return players.stream().filter(player -> player instanceof HumanPlayer).count() >= 2;
     }
 
+    private void startTrade() {
+        if (latestState == null || myIndex < 0) return;
+        List<Integer> partners = new ArrayList<>();
+        JComboBox<String> choice = new JComboBox<>();
+        choice.setFont(new Font("Arial", Font.PLAIN, 18));
+        for (int i = 0; i < latestState.players.size(); i++) {
+            Player p = latestState.players.get(i);
+            if (i != myIndex && !p.isBankrupt() && !(p instanceof BotPlayer)) {
+                partners.add(i);
+                choice.addItem(p.getName());
+            }
+        }
+        if (partners.isEmpty()) {
+            showAlert("There's no one to trade with.");
+            return;
+        }
+
+        int answer = JOptionPane.showConfirmDialog(this, choice, "Trade with",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (answer == JOptionPane.OK_OPTION) {
+            TradeOffer offer = new TradeOffer(myIndex, partners.get(choice.getSelectedIndex()));
+            if (editTrade(null, offer)) {
+                sender.sendTradeOffer(offer);
+            }
+        }
+    }
+
+    public void showTradeOffer(TradeOffer offer) {
+        closeActiveAlert();
+        String[] options = {"Accept", "Reject", "Counter"};
+        int choice = JOptionPane.showOptionDialog(this, TradeDialog.describe(latestState, offer), "Trade offer",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+
+        if (choice == 0) {
+            sender.sendTradeResponse(MessageType.TRADE_ACCEPT, offer.getId());
+            return;
+        }
+        if (choice == 2) {
+            TradeOffer counter = offer.createCounterOffer();
+            if (editTrade(offer, counter)) {
+                sender.sendTradeOffer(counter);
+                return;
+            }
+        }
+        sender.sendTradeResponse(MessageType.TRADE_REJECT, offer.getId());
+    }
+
+    private boolean editTrade(TradeOffer original, TradeOffer draft) {
+        TradeDialog dialog = new TradeDialog(this, latestState, original, draft);
+        dialog.setVisible(true);
+        return dialog.isSent();
+    }
+
+    private void showPropertiesDialog() {
+        if (latestState == null || myIndex < 0) return;
+        Player me = latestState.players.get(myIndex);
+        List<Integer> mine = new ArrayList<>();
+        JComboBox<String> choice = new JComboBox<>();
+        choice.setFont(new Font("Arial", Font.PLAIN, 18));
+        for (board.Space space : latestState.board.getSpaces()) {
+            if (space.getStrategy() instanceof board.PropertyStrategy) {
+                board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+                if (prop.getOwner() == me) {
+                    mine.add(space.getBoardIndex());
+                    choice.addItem(space.getName() + status(prop));
+                }
+            }
+        }
+        if (mine.isEmpty()) {
+            showAlert("You don't own any properties.");
+            return;
+        }
+
+        MessageType[] actions = {MessageType.BUILD_HOUSE, MessageType.SELL_HOUSE, MessageType.MORTGAGE, MessageType.UNMORTGAGE};
+        String[] labels = {"Build", "Sell", "Mortgage", "Unmortgage"};
+        int picked = JOptionPane.showOptionDialog(this, choice, "My Properties",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, labels, labels[0]);
+        if (picked >= 0) {
+            sender.sendPropertyAction(actions[picked], mine.get(choice.getSelectedIndex()));
+        }
+    }
+
+    private static String status(board.PropertyStrategy prop) {
+        if (prop.isMortgaged()) {
+            return " (mortgaged)";
+        }
+        if (prop instanceof board.Property) {
+            int level = ((board.Property) prop).getLevel();
+            if (level == 5) {
+                return " (hotel)";
+            } else if (level == 1) {
+                return " (1 house)";
+            } else if (level > 1) {
+                return " (" + level + " houses)";
+            }
+        }
+        return "";
+    }
+
     public void showAlert(String msg) {
         logArea.append(msg + "\n");
+        closeActiveAlert();
 
         JLabel label = new JLabel("<html><div style='text-align: center; margin: 30px; font-size: 24px; font-weight: bold;'>" + msg.replace("\n", "<br>") + "</div></html>");
-        JOptionPane.showMessageDialog(this, label, "Alert", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane pane = new JOptionPane(label, JOptionPane.INFORMATION_MESSAGE);
+        activeAlertDialog = pane.createDialog(this, "Alert");
+        activeAlertDialog.setModal(false);
+
+        // Auto-close after 3.5 seconds if no one rolls or updates beforehand
+        alertAutoCloseTimer = new javax.swing.Timer(3500, e -> closeActiveAlert());
+        alertAutoCloseTimer.setRepeats(false);
+        alertAutoCloseTimer.start();
+
+        activeAlertDialog.setVisible(true);
+    }
+
+    public void closeActiveAlert() {
+        if (alertAutoCloseTimer != null) {
+            alertAutoCloseTimer.stop();
+            alertAutoCloseTimer = null;
+        }
+        if (activeAlertDialog != null && activeAlertDialog.isShowing()) {
+            activeAlertDialog.dispose();
+            activeAlertDialog = null;
+        }
     }
 }
