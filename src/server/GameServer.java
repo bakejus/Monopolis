@@ -8,9 +8,13 @@ import java.util.List;
 import java.awt.Color;
 import network.Message;
 import javax.swing.SwingUtilities;
+
+import player.RichPlayerFactory;
 import ui.BoardUI;
 import network.MessageSender;
 import player.Player;
+import player.IPlayerFactory;
+import player.StandardPlayerFactory;
 import economy.TradeOffer;
 
 public class GameServer extends Subject {
@@ -28,7 +32,8 @@ public class GameServer extends Subject {
 
     public static void main(String[] args) {
         System.out.println("Starting Game Server...");
-        GameLogic logic = GameLogic.getInstance(); // init gamelogic singleton
+        IPlayerFactory playerFactory = new RichPlayerFactory();
+        GameLogic logic = GameLogic.getInstance(playerFactory); // init gamelogic singleton
 
         SwingUtilities.invokeLater(() -> {
             serverUI = new BoardUI(new MessageSender() {

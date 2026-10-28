@@ -1,5 +1,6 @@
 package player;
 
 public interface IPlayerFactory {
-    Player createPlayer(String name, int startingMoney, int colorRGB);
+    Player createHumanPlayer(String name, int colorRGB);
+    Player createBotPlayer(String name, int colorRGB);
 }

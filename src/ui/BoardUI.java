@@ -5,6 +5,7 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import network.GameStateDTO;
+import player.BotPlayer;
 import player.HumanPlayer;
 import player.Player;
 import enums.GameState;

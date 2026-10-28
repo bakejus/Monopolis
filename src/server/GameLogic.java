@@ -2,12 +2,11 @@ package server;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import player.BotPlayer;
 import player.HumanPlayer;
 import player.Player;
-import player.BotPlayerFactory;
-import player.HumanPlayerFactory;
 import player.IPlayerFactory;
 import board.Board;
 import board.CardFactory;
@@ -31,8 +30,10 @@ public class GameLogic {
     private RealEstateFacade realEstate;
     private TradeManager tradeManager;
     private GameStateDTO savedState;
+    private IPlayerFactory playerFactory;
 
-    private GameLogic() {
+    private GameLogic(IPlayerFactory playerFactory) {
+        this.playerFactory = playerFactory;
         this.gameState = GameState.WAITING;
         this.players = new ArrayList<>();
         this.board = new Board(new CardFactory());
@@ -44,7 +45,21 @@ public class GameLogic {
 
     public static synchronized GameLogic getInstance() {
         if (instance == null) {
-            instance = new GameLogic();
+            throw new IllegalStateException("Initialize GameLogic with an IPlayerFactory first");
+        }
+        return instance;
+    }
+
+    public static synchronized GameLogic getInstance(IPlayerFactory playerFactory) {
+        if (playerFactory == null) {
+            throw new IllegalArgumentException("Player factory must not be null");
+        }
+        if (instance == null) {
+            instance = new GameLogic(playerFactory);
+        } else if (instance.players.isEmpty() && instance.gameState == GameState.WAITING) {
+            instance.playerFactory = playerFactory;
+        } else if (instance.playerFactory.getClass() != playerFactory.getClass()) {
+            throw new IllegalStateException("Cannot change player family after players have been added");
         }
         return instance;
     }
@@ -54,19 +69,19 @@ public class GameLogic {
     }
 
     public Player addHumanPlayer(String name, int colorRGB) {
-        return addPlayer(new HumanPlayerFactory(), name, colorRGB);
+        return addPlayer(() -> playerFactory.createHumanPlayer(name, colorRGB));
     }
 
     public Player addBotPlayer(String name, int colorRGB) {
-        return addPlayer(new BotPlayerFactory(), name, colorRGB);
+        return addPlayer(() -> playerFactory.createBotPlayer(name, colorRGB));
     }
 
-    private Player addPlayer(IPlayerFactory playerFactory, String name, int colorRGB) {
+    private Player addPlayer(Supplier<Player> playerSupplier) {
         if (gameState != GameState.WAITING || players.size() >= 4) {
             return null;
         }
 
-        Player player = playerFactory.createPlayer(name, 1500, colorRGB);
+        Player player = playerSupplier.get();
         players.add(player);
         return player;
     }

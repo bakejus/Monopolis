@@ -1,7 +1,6 @@
 package board;
 
 import enums.CardType;
-import enums.CardAction;
 import player.Player;
 
 import java.util.ArrayList;
@@ -82,24 +81,21 @@ public class Board implements Serializable, IPrototype<Board>, Cloneable {
     private List<Card> communityChestDeck;
 
     private void initDecks(Factory cardFactory) {
+        ICardBuilder cardBuilder = new CardBuilder();
+
         // 5 CHANCE kortelės
-        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Advance to GO (Collect $200)", 0, CardAction.MOVE_TO));
-        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Bank pays you dividend of $50", 50, CardAction.COLLECT_MONEY));
-        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Pay poor tax of $15", 15, CardAction.PAY_MONEY));
-        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Go directly to Jail", 10, CardAction.GO_TO_JAIL));
-        chanceDeck.add(cardFactory.createCard(CardType.CHANCE, "Advance to Illinois Avenue", 24, CardAction.MOVE_TO));
+        chanceDeck.add(cardFactory.createCard(cardBuilder));
+        chanceDeck.add(cardFactory.createCard(cardBuilder));
+        chanceDeck.add(cardFactory.createCard(cardBuilder));
+        chanceDeck.add(cardFactory.createCard(cardBuilder));
+        chanceDeck.add(cardFactory.createCard(cardBuilder));
 
         // 5 COMMUNITY CHEST kortelės
-        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
-                "Bank error in your favor. Collect $200", 200, CardAction.COLLECT_MONEY));
-        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
-                "Doctor's fee. Pay $50", 50, CardAction.PAY_MONEY));
-        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
-                "Get Out of Jail Free card", 1, CardAction.GET_OUT_OF_JAIL_FREE));
-        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
-                "From sale of stock you get $50", 50, CardAction.COLLECT_MONEY));
-        communityChestDeck.add(cardFactory.createCard(CardType.COMMUNITY_CHEST,
-                "Go directly to Jail", 10, CardAction.GO_TO_JAIL));
+        communityChestDeck.add(cardFactory.createCard(cardBuilder));
+        communityChestDeck.add(cardFactory.createCard(cardBuilder));
+        communityChestDeck.add(cardFactory.createCard(cardBuilder));
+        communityChestDeck.add(cardFactory.createCard(cardBuilder));
+        communityChestDeck.add(cardFactory.createCard(cardBuilder));
 
         java.util.Collections.shuffle(chanceDeck);
         java.util.Collections.shuffle(communityChestDeck);
