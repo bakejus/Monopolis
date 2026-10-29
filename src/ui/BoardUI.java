@@ -127,6 +127,15 @@ public class BoardUI extends JFrame {
                 }
             });
             controlPanel.add(loadBtn);
+
+            JButton undoBtn = new JButton("Undo");
+            undoBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            undoBtn.addActionListener(e -> {
+                if (!server.GameServer.undoLastAction()) {
+                    showAlert("No actions left to undo.");
+                }
+            });
+            controlPanel.add(undoBtn);
         } else {
             startBtn.setVisible(false);
         }

@@ -3,8 +3,8 @@ import enums.MessageType;
 
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Stack;
 import java.awt.Color;
 import network.Message;
 import javax.swing.SwingUtilities;
@@ -14,20 +14,50 @@ import ui.BoardUI;
 import network.MessageSender;
 import player.Player;
 import player.IPlayerFactory;
-import player.StandardPlayerFactory;
 import economy.TradeOffer;
 
 public class GameServer extends Subject {
     private static final int PORT = 8080;
-    private static GameServer instance;
     public static final Color[] PLAYER_COLORS = {Color.RED, Color.BLUE, Color.GREEN, Color.YELLOW};
     private static BoardUI serverUI;
+    private static final Stack<ICommand> commandHistory = new Stack<>();
 
-    public static synchronized GameServer getInstance() {
-        if (instance == null) {
-            instance = new GameServer();
+    public GameServer() {}
+
+    public static synchronized void pushCommand(ICommand cmd) {
+        commandHistory.push(cmd);
+    }
+
+    public static synchronized void clearHistory() {
+        commandHistory.clear();
+    }
+
+    public static synchronized boolean undoLastAction() {
+        GameLogic logic = GameLogic.getInstance();
+        synchronized (logic) {
+            if (commandHistory.isEmpty()) {
+                return false;
+            }
+            ICommand cmd = commandHistory.pop();
+            cmd.undo();
+            syncHandlersWithPlayers(logic);
+            broadcast(new Message(MessageType.ALERT, "The host undid the last action."));
+            broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+            return true;
         }
-        return instance;
+    }
+
+    public static void syncHandlersWithPlayers(GameLogic logic) {
+        synchronized (observers) {
+            for (IObserver observer : observers) {
+                if (observer instanceof ClientHandler && ((ClientHandler) observer).getPlayer() != null) {
+                    ClientHandler handler = (ClientHandler) observer;
+                    if (handler.getMyIndex() >= 0 && handler.getMyIndex() < logic.getPlayers().size()) {
+                        handler.setPlayer(logic.getPlayers().get(handler.getMyIndex()));
+                    }
+                }
+            }
+        }
     }
 
     public static void main(String[] args) {
@@ -39,6 +69,7 @@ public class GameServer extends Subject {
             serverUI = new BoardUI(new MessageSender() {
                 @Override
                 public void sendStart() {
+                    clearHistory();
                     logic.startGame();
                     runBotTurns(logic);
                     Message update = new Message(MessageType.GAME_UPDATE, logic.getDTO());
@@ -85,7 +116,7 @@ public class GameServer extends Subject {
             while (true) {
                 Socket socket = serverSocket.accept();
                 ClientHandler client = new ClientHandler(socket);
-                getInstance().attach(client);
+                attach(client);
                 new Thread(client).start();
             }
         } catch (Exception e) {
@@ -105,12 +136,12 @@ public class GameServer extends Subject {
                 }
             });
         }
-        getInstance().notifyObservers(msg);
+        notifyObservers(msg);
     }
 
     public static synchronized void sendTo(int playerIndex, Message msg) {
-        synchronized (getInstance().observers) {
-            for (IObserver observer : getInstance().observers) {
+        synchronized (observers) {
+            for (IObserver observer : observers) {
                 if (observer instanceof ClientHandler && ((ClientHandler) observer).getMyIndex() == playerIndex) {
                     observer.update(msg);
                 }
@@ -131,14 +162,8 @@ public class GameServer extends Subject {
             if (!logic.loadGame()) {
                 return false;
             }
-            synchronized (getInstance().observers) {
-                for (IObserver observer : getInstance().observers) {
-                    if (observer instanceof ClientHandler && ((ClientHandler) observer).getPlayer() != null) {
-                        ClientHandler handler = (ClientHandler) observer;
-                        handler.setPlayer(logic.getPlayers().get(handler.getMyIndex()));
-                    }
-                }
-            }
+            clearHistory();
+            syncHandlersWithPlayers(logic);
             broadcast(new Message(MessageType.ALERT, "The host loaded the last save."));
             broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
             return true;

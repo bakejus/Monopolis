@@ -32,7 +32,7 @@ public class ClientHandler implements Runnable, IObserver {
 
         } catch (Exception e) {
             System.out.println("Client disconnected.");
-            GameServer.getInstance().detach(this);
+            GameServer.detach(this);
         }
     }
 

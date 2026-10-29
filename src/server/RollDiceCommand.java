@@ -1,12 +1,14 @@
 package server;
 
 import enums.MessageType;
+import network.GameStateDTO;
 import network.Message;
 import player.Player;
 
 public class RollDiceCommand implements ICommand {
     private final GameLogic logic;
     private final ClientHandler handler;
+    private GameStateDTO backup;
 
     public RollDiceCommand(GameLogic logic, ClientHandler handler) {
         this.logic = logic;
@@ -23,8 +25,12 @@ public class RollDiceCommand implements ICommand {
             return;
         }
 
+        this.backup = logic.getDTO().copy();
+
         // roll dice
         String alertMsg = logic.rollDice();
+
+        GameServer.pushCommand(this);
 
         // Broadcast updated state
         GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
@@ -33,5 +39,12 @@ public class RollDiceCommand implements ICommand {
         GameServer.broadcast(new Message(MessageType.ALERT, alertMsg));
         GameServer.runBotTurns(logic);
         GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+    }
+
+    @Override
+    public void undo() {
+        if (backup != null) {
+            logic.restoreState(backup);
+        }
     }
 }

@@ -215,7 +215,7 @@ public class GameLogic {
         if (active.size() > 1) {
             return false;
         }
-        winnerIndex = players.indexOf(active.get(0));
+        winnerIndex = players.indexOf(active.getFirst());
         gameState = GameState.FINISHED;
         return true;
     }
@@ -236,6 +236,20 @@ public class GameLogic {
 
     public synchronized void saveToMemory() {
         savedState = getDTO().copy();
+    }
+
+    public synchronized void restoreState(GameStateDTO snapshot) {
+        if (snapshot == null) {
+            return;
+        }
+        GameStateDTO restored = snapshot.copy();
+        this.gameState = restored.state;
+        this.players = restored.players;
+        this.board = restored.board;
+        this.currentPlayerIndex = restored.currentPlayerIndex;
+        this.winnerIndex = restored.winnerIndex;
+        this.realEstate = new RealEstateFacade(this.board);
+        this.tradeManager = new TradeManager(this.board, this.players, this.realEstate);
     }
 
     public synchronized boolean loadGame() {

@@ -5,21 +5,21 @@ import java.util.List;
 import network.Message;
 
 public abstract class Subject {
-    protected final List<IObserver> observers = new ArrayList<>();
+    protected static final List<IObserver> observers = new ArrayList<>();
 
-    public void attach(IObserver observer) {
+    public static void attach(IObserver observer) {
         synchronized (observers) {
             observers.add(observer);
         }
     }
 
-    public void detach(IObserver observer) {
+    public static void detach(IObserver observer) {
         synchronized (observers) {
             observers.remove(observer);
         }
     }
 
-    public void notifyObservers(Message message) {
+    public static void notifyObservers(Message message) {
         synchronized (observers) {
             for (IObserver observer : observers) {
                 observer.update(message);
@@ -27,7 +27,7 @@ public abstract class Subject {
         }
     }
 
-    public int getObserversCount() {
+    public static int getObserversCount() {
         synchronized (observers) {
             return observers.size();
         }

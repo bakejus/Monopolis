@@ -2,6 +2,7 @@ package server;
 
 import board.RealEstateFacade;
 import enums.MessageType;
+import network.GameStateDTO;
 import network.Message;
 import player.Player;
 
@@ -10,6 +11,7 @@ public class ManagePropertyCommand implements ICommand {
     private final ClientHandler handler;
     private final MessageType action;
     private final int spaceIndex;
+    private GameStateDTO backup;
 
     public ManagePropertyCommand(GameLogic logic, ClientHandler handler, MessageType action, int spaceIndex) {
         this.logic = logic;
@@ -20,6 +22,7 @@ public class ManagePropertyCommand implements ICommand {
 
     @Override
     public void execute() {
+        this.backup = logic.getDTO().copy();
         RealEstateFacade realEstate = logic.getRealEstate();
         Player player = handler.getPlayer();
 
@@ -40,7 +43,15 @@ public class ManagePropertyCommand implements ICommand {
                 break;
         }
 
+        GameServer.pushCommand(this);
         GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
         handler.sendMessage(new Message(MessageType.ALERT, player.getLastLogMessage()));
+    }
+
+    @Override
+    public void undo() {
+        if (backup != null) {
+            logic.restoreState(backup);
+        }
     }
 }
