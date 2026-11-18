@@ -28,8 +28,6 @@ public class BuyDecisionCommand implements ICommand {
         if (!decidingPlayer.getLastLogMessage().isEmpty()) {
             GameServer.broadcast(new Message(MessageType.ALERT, decidingPlayer.getLastLogMessage()));
         }
-        GameServer.runBotTurns(logic);
-        GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
     }
 
     @Override

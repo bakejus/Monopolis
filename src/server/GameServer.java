@@ -70,11 +70,11 @@ public class GameServer extends Subject {
                 @Override
                 public void sendStart() {
                     clearHistory();
-                    logic.startGame();
-                    runBotTurns(logic);
-                    Message update = new Message(MessageType.GAME_UPDATE, logic.getDTO());
-                    broadcast(update);
-                    serverUI.updateGameState(logic.getDTO(), -1);
+                    CompositeCommand startSequence = new CompositeCommand();
+                    startSequence.addCommand(logic::startGame);
+                    startSequence.addCommand(new RunBotTurnsCommand(logic));
+                    startSequence.addCommand(new BroadcastStateCommand(logic));
+                    startSequence.execute();
                 }
 
                 @Override

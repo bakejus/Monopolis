@@ -32,13 +32,13 @@ public class RollDiceCommand implements ICommand {
 
         GameServer.pushCommand(this);
 
-        // Broadcast updated state
-        GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
-
-        // Alert players
-        GameServer.broadcast(new Message(MessageType.ALERT, alertMsg));
-        GameServer.runBotTurns(logic);
-        GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+        // Broadcast updated state, alert players, and run any bot turns
+        CompositeCommand postRoll = new CompositeCommand();
+        postRoll.addCommand(new BroadcastStateCommand(logic));
+        postRoll.addCommand(() -> GameServer.broadcast(new Message(MessageType.ALERT, alertMsg)));
+        postRoll.addCommand(new RunBotTurnsCommand(logic));
+        postRoll.addCommand(new BroadcastStateCommand(logic));
+        postRoll.execute();
     }
 
     @Override
