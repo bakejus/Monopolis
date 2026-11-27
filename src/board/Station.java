@@ -11,7 +11,7 @@ public class Station extends PropertySpaceStrategy implements Serializable{
     }
 
     @Override
-    protected int calculateRent(Player player, Board board) {
+    public int calculateRent(Player player, Board board) {
         int ownedCount = 0;
 
         for (Space space : board.getSpaces()) {

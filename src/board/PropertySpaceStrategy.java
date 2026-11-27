@@ -1,11 +1,17 @@
 package board;
+
+import economy.MandatoryPayment;
+import enums.GameState;
+import enums.PaymentResult;
+import enums.PropertyAction;
 import player.Player;
+import server.GameLogic;
 
 public class PropertySpaceStrategy implements ISpaceStrategy, IPrototype<PropertySpaceStrategy>, Cloneable {
     private final int price;
     private final int rent;
     private final int mortgageValue;
-    private PropertyState state;
+    private PropertyStateManager stateManager;
     private Player owner;
 
     public PropertySpaceStrategy(int price, int rent, int mortgageValue) {
@@ -13,24 +19,31 @@ public class PropertySpaceStrategy implements ISpaceStrategy, IPrototype<Propert
         this.rent = rent;
         this.mortgageValue = mortgageValue;
         this.owner = null;
-        this.state = new UnownedState(this);
+        this.stateManager = new PropertyStateManager();
     }
 
-    public PropertyState getState() { return state; }
-    public void changeState(PropertyState state) { this.state = state; }
+    public PropertyStateManager getStateManager() { return stateManager; }
+    public boolean can(PropertyAction action) { return stateManager.can(action); }
 
     public Player getOwner() { return owner; }
     public void setOwner(Player owner) {
         this.owner = owner;
-        this.state.onOwnerChanged(owner);
+        if (owner == null) {
+            stateManager.onReturnToBank();
+        } else if (stateManager.can(PropertyAction.BUY)) {
+            stateManager.onBuy();
+        }
     }
 
-    public boolean isMortgaged() { return state.isMortgaged(); }
+    public boolean isMortgaged() {
+        return stateManager.can(PropertyAction.UNMORTGAGE);
+    }
+
     public void setMortgaged(boolean mortgaged) {
         if (mortgaged) {
-            state.mortgage();
+            stateManager.onMortgage();
         } else {
-            state.unmortgage();
+            stateManager.onUnmortgage();
         }
     }
 
@@ -38,20 +51,41 @@ public class PropertySpaceStrategy implements ISpaceStrategy, IPrototype<Propert
     public int getRent() { return rent; }
     public int getMortgageValue() { return mortgageValue; }
 
-    protected int calculateRent(Player player, Board board) {
+    public int calculateRent(Player player, Board board) {
         return this.getRent();
     }
 
     @Override
     public void executeStrategy(Player player, Board board) {
-        state.onLand(player, board);
+        if (stateManager.can(PropertyAction.BUY)) {
+            if (player.getMoney() >= price) {
+                GameLogic.getInstance().setGameState(GameState.WAITING_FOR_BUY);
+            } else {
+                player.setLastLogMessage("Not enough money to buy this property ($" + price + ").");
+            }
+            return;
+        }
+
+        if (owner != null && owner.getName().equals(player.getName())) {
+            player.setLastLogMessage("Landed on your own property.");
+            return;
+        }
+
+        if (stateManager.can(PropertyAction.COLLECT_RENT)) {
+            int actualRent = calculateRent(player, board);
+            if (new MandatoryPayment(player, owner, actualRent, "rent", board).process() == PaymentResult.OK) {
+                player.setLastLogMessage("Paid $" + actualRent + " rent to " + owner.getName());
+            }
+        } else {
+            player.setLastLogMessage("This property is mortgaged — no rent due.");
+        }
     }
 
     @Override
     public PropertySpaceStrategy copy() {
         try {
             PropertySpaceStrategy copy = (PropertySpaceStrategy) super.clone();
-            copy.state = this.state.copyFor(copy);
+            copy.stateManager = this.stateManager.copy();
             return copy;
         } catch (CloneNotSupportedException e) {
             throw new AssertionError(e);

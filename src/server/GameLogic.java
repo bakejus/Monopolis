@@ -14,7 +14,7 @@ import board.RealEstateFacade;
 import board.Space;
 import enums.GameState;
 import enums.PaymentResult;
-import economy.MandatoryPayment;
+import enums.PropertyAction;
 import economy.OptionalPayment;
 import economy.TradeManager;
 import network.GameStateDTO;
@@ -177,7 +177,7 @@ public class GameLogic {
             if (currentSpace.getStrategy() instanceof board.PropertySpaceStrategy) {
                 board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) currentSpace.getStrategy();
 
-                if (wantsToBuy && new OptionalPayment(current, board.getBank(), prop.getPrice(), "buying").process() == PaymentResult.OK) {
+                if (wantsToBuy && prop.can(PropertyAction.BUY) && new OptionalPayment(current, board.getBank(), prop.getPrice(), "buying").process() == PaymentResult.OK) {
                     prop.setOwner(current);
                     current.setLastLogMessage("Successfully bought " + currentSpace.getName() + " for $" + prop.getPrice() + "!");
                 } else {
