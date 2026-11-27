@@ -31,6 +31,7 @@ public class GameLogic {
     private TradeManager tradeManager;
     private GameStateDTO savedState;
     private IPlayerFactory playerFactory;
+    private final IJailHandler jailChain;
 
     private GameLogic(IPlayerFactory playerFactory) {
         this.playerFactory = playerFactory;
@@ -41,6 +42,11 @@ public class GameLogic {
         this.winnerIndex = -1;
         this.realEstate = new RealEstateFacade(board);
         this.tradeManager = new TradeManager(board, players, realEstate);
+        this.jailChain = new JailCardHandler();
+        this.jailChain
+                .setNext(new DoublesEscapeHandler())
+                .setNext(new JailWaitHandler())
+                .setNext(new BailPaymentHandler());
     }
 
     public static synchronized GameLogic getInstance() {
@@ -125,29 +131,10 @@ public class GameLogic {
         current.setLastLogMessage("");
 
         if (current.isInJail()) {
-            if (current.getGetOutOfJailFreeCards() > 0) {
-                current.setGetOutOfJailFreeCards(current.getGetOutOfJailFreeCards() - 1);
-                current.setInJail(false);
-                current.setLastLogMessage("Used 'Get Out of Jail Free' card to escape!");
-            } else if (r1 == r2) {
-                current.setInJail(false);
-                current.setLastLogMessage("Rolled doubles (" + r1 + " and " + r2 + ")! Escaped jail!");
-            } else {
-                current.setJailTimeLeft(current.getJailTimeLeft() - 1);
-
-                if (current.getJailTimeLeft() <= 0) {
-                    PaymentResult bail = new MandatoryPayment(current, board.getBank(), 50, "bail", board).process();
-                    current.setInJail(false);
-
-                    String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 + ".\n3rd failed attempt! " +
-                            (bail == PaymentResult.OK ? "Paid $50 bail. You will move on your next turn." : current.getLastLogMessage());
-                    advanceTurn();
-                    return alertMsg;
-                } else {
-                    String alertMsg = current.getName() + " rolled " + r1 + " and " + r2 + ".\nStill in jail! (" + current.getJailTimeLeft() + " turns left)";
-                    advanceTurn();
-                    return alertMsg;
-                }
+            String jailAlert = jailChain.handle(current, r1, r2, board);
+            if (jailAlert != null) {
+                advanceTurn();
+                return jailAlert;
             }
         }
 
