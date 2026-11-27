@@ -215,7 +215,7 @@ public class GameLogic {
         if (active.size() > 1) {
             return false;
         }
-        winnerIndex = players.indexOf(active.getFirst());
+        winnerIndex = active.isEmpty() ? -1 : players.indexOf(active.get(0));
         gameState = GameState.FINISHED;
         return true;
     }

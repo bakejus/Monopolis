@@ -1,0 +1,50 @@
+{
+  "gameState": "ONGOING",
+  "currentPlayerIndex": 0,
+  "players": [
+    {
+      "name": "pirmas",
+      "money": 5060,
+      "position": 15,
+      "inJail": false
+    },
+    {
+      "name": "antras",
+      "money": 4210,
+      "position": 24,
+      "inJail": false
+    }
+  ],
+  "ownedProperties": [
+    {
+      "spaceName": "Reading Railroad",
+      "owner": "antras",
+      "price": 200
+    },
+    {
+      "spaceName": "St. Charles Place",
+      "owner": "pirmas",
+      "price": 140
+    },
+    {
+      "spaceName": "Electric Company",
+      "owner": "antras",
+      "price": 150
+    },
+    {
+      "spaceName": "Pennsylvania Railroad",
+      "owner": "pirmas",
+      "price": 200
+    },
+    {
+      "spaceName": "New York Avenue",
+      "owner": "antras",
+      "price": 200
+    },
+    {
+      "spaceName": "Illinois Avenue",
+      "owner": "antras",
+      "price": 240
+    }
+  ]
+}

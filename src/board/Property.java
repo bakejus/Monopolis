@@ -25,15 +25,28 @@ public class Property extends PropertyStrategy implements Serializable{
     public String getColorGroup() { return colorGroup; }
     public int getHouseCost() { return houseCost; }
     public int getLevel() { return level; }
-    public void addHouse() { level++; }
-    public void removeHouse() { level--; }
-    public void clearBuildings() { level = 0; }
+    public void addHouse() { getState().build(); }
+    public void removeHouse() { getState().sell(); }
+    public void clearBuildings() {
+        this.level = 0;
+        if (getOwner() != null && getState() instanceof DevelopedState) {
+            changeState(new OwnedState(this));
+        }
+    }
+
+    void incrementLevel() { level++; }
+    void decrementLevel() { level--; }
+
+    int calculateDevelopedRent() {
+        if (level == 5) return hotelRent;
+        return houseRents[level - 1];
+    }
 
     @Override
     protected int calculateRent(Player player, Board board) {
-        if (level == 5) return hotelRent;
-        if (level > 0) return houseRents[level - 1];
-        if (new ColorGroupRules(board).ownsWholeSet(getOwner(), colorGroup)) return (int) (getRent() * rentMultiplier);
+        if (new ColorGroupRules(board).ownsWholeSet(getOwner(), colorGroup)) {
+            return (int) (getRent() * rentMultiplier);
+        }
         return getRent();
     }
 }

@@ -1,28 +1,39 @@
 package board;
-import economy.MandatoryPayment;
-import enums.PaymentResult;
 import player.Player;
-import server.GameLogic;
 
 public class PropertyStrategy implements ISpaceStrategy, IPrototype<PropertyStrategy>, Cloneable {
     private final int price;
     private final int rent;
     private final int mortgageValue;
-    private boolean isMortgaged;
+    private PropertyState state;
     private Player owner;
 
     public PropertyStrategy(int price, int rent, int mortgageValue) {
         this.price = price;
         this.rent = rent;
         this.mortgageValue = mortgageValue;
-        this.isMortgaged = false;
         this.owner = null;
+        this.state = new UnownedState(this);
     }
 
+    public PropertyState getState() { return state; }
+    public void changeState(PropertyState state) { this.state = state; }
+
     public Player getOwner() { return owner; }
-    public void setOwner(Player owner) { this.owner = owner; }
-    public boolean isMortgaged() { return isMortgaged; }
-    public void setMortgaged(boolean mortgaged) { isMortgaged = mortgaged; }
+    public void setOwner(Player owner) {
+        this.owner = owner;
+        this.state.onOwnerChanged(owner);
+    }
+
+    public boolean isMortgaged() { return state.isMortgaged(); }
+    public void setMortgaged(boolean mortgaged) {
+        if (mortgaged) {
+            state.mortgage();
+        } else {
+            state.unmortgage();
+        }
+    }
+
     public int getPrice() { return price; }
     public int getRent() { return rent; }
     public int getMortgageValue() { return mortgageValue; }
@@ -33,26 +44,15 @@ public class PropertyStrategy implements ISpaceStrategy, IPrototype<PropertyStra
 
     @Override
     public void executeStrategy(Player player, Board board) {
-        if (owner == null) {
-            if (player.getMoney() >= price) {
-                GameLogic.getInstance().setGameState(enums.GameState.WAITING_FOR_BUY);
-            } else {
-                player.setLastLogMessage("Not enough money to buy this property ($" + price + ").");
-            }
-        } else if (owner.getName().equals(player.getName())) {
-            player.setLastLogMessage("Landed on your own property.");
-        } else if (!isMortgaged()) {
-            int actualRent = calculateRent(player, board);
-            if (new MandatoryPayment(player, owner, actualRent, "rent", board).process() == PaymentResult.OK) {
-                player.setLastLogMessage("Paid $" + actualRent + " rent to " + owner.getName());
-            }
-        }
+        state.onLand(player, board);
     }
 
     @Override
     public PropertyStrategy copy() {
         try {
-            return (PropertyStrategy) super.clone();
+            PropertyStrategy copy = (PropertyStrategy) super.clone();
+            copy.state = this.state.copyFor(copy);
+            return copy;
         } catch (CloneNotSupportedException e) {
             throw new AssertionError(e);
         }
