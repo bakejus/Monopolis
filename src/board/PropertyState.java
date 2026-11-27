@@ -4,9 +4,9 @@ import java.io.Serializable;
 import player.Player;
 
 public abstract class PropertyState implements Serializable {
-    protected PropertyStrategy property;
+    protected PropertySpaceStrategy property;
 
-    public PropertyState(PropertyStrategy property) {
+    public PropertyState(PropertySpaceStrategy property) {
         this.property = property;
     }
 
@@ -38,5 +38,5 @@ public abstract class PropertyState implements Serializable {
         return false;
     }
 
-    public abstract PropertyState copyFor(PropertyStrategy newContext);
+    public abstract PropertyState copyFor(PropertySpaceStrategy newContext);
 }

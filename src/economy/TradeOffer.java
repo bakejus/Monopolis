@@ -1,7 +1,7 @@
 package economy;
 
 import board.Board;
-import board.PropertyStrategy;
+import board.PropertySpaceStrategy;
 import player.Player;
 
 import java.io.Serializable;
@@ -44,10 +44,10 @@ public class TradeOffer implements Serializable {
         Player from = players.get(fromPlayer);
         Player to = players.get(toPlayer);
         for (int space : give.getSpaceIndices()) {
-            ((PropertyStrategy) board.getSpace(space).getStrategy()).setOwner(to);
+            ((PropertySpaceStrategy) board.getSpace(space).getStrategy()).setOwner(to);
         }
         for (int space : take.getSpaceIndices()) {
-            ((PropertyStrategy) board.getSpace(space).getStrategy()).setOwner(from);
+            ((PropertySpaceStrategy) board.getSpace(space).getStrategy()).setOwner(from);
         }
         new OptionalPayment(from, to, give.getCash(), "trade").process();
         new OptionalPayment(to, from, take.getCash(), "trade").process();

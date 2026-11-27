@@ -5,7 +5,7 @@ import player.Player;
 import server.GameLogic;
 
 public class UnownedState extends PropertyState {
-    public UnownedState(PropertyStrategy property) {
+    public UnownedState(PropertySpaceStrategy property) {
         super(property);
     }
 
@@ -26,7 +26,7 @@ public class UnownedState extends PropertyState {
     }
 
     @Override
-    public PropertyState copyFor(PropertyStrategy newContext) {
+    public PropertyState copyFor(PropertySpaceStrategy newContext) {
         return new UnownedState(newContext);
     }
 }

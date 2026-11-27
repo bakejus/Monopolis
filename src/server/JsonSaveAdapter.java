@@ -1,6 +1,6 @@
 package server;
 
-import board.PropertyStrategy;
+import board.PropertySpaceStrategy;
 import board.Space;
 import network.GameStateDTO;
 import player.Player;
@@ -47,8 +47,8 @@ public class JsonSaveAdapter implements IGameSaver {
         boolean firstProp = true;
         if (dto.board != null && dto.board.getSpaces() != null) {
             for (Space s : dto.board.getSpaces()) {
-                if (s != null && s.getStrategy() instanceof PropertyStrategy) {
-                    PropertyStrategy prop = (PropertyStrategy) s.getStrategy();
+                if (s != null && s.getStrategy() instanceof PropertySpaceStrategy) {
+                    PropertySpaceStrategy prop = (PropertySpaceStrategy) s.getStrategy();
                     if (prop.getOwner() != null) {
                         if (!firstProp) {
                             sb.append(",\n");

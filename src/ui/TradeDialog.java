@@ -1,6 +1,6 @@
 package ui;
 
-import board.PropertyStrategy;
+import board.PropertySpaceStrategy;
 import board.Space;
 import network.GameStateDTO;
 import player.Player;
@@ -64,7 +64,7 @@ public class TradeDialog extends JDialog {
         panel.setBorder(BorderFactory.createTitledBorder(title));
 
         for (Space space : state.board.getSpaces()) {
-            if (space.getStrategy() instanceof PropertyStrategy && ((PropertyStrategy) space.getStrategy()).getOwner() == player) {
+            if (space.getStrategy() instanceof PropertySpaceStrategy && ((PropertySpaceStrategy) space.getStrategy()).getOwner() == player) {
                 int index = space.getBoardIndex();
                 JCheckBox box = new JCheckBox(space.getName(), side.getSpaceIndices().contains(index));
                 box.addActionListener(e -> {

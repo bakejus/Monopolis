@@ -2,7 +2,7 @@ package board;
 import player.Player;
 import java.io.Serializable;
 
-public class Property extends PropertyStrategy implements Serializable{
+public class Property extends PropertySpaceStrategy implements Serializable{
     private int level;
     private final int houseCost;
     private final double rentMultiplier;

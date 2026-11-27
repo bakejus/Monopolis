@@ -5,7 +5,7 @@ import enums.PaymentResult;
 import player.Player;
 
 public class DevelopedState extends PropertyState {
-    public DevelopedState(PropertyStrategy property) {
+    public DevelopedState(PropertySpaceStrategy property) {
         super(property);
     }
 
@@ -44,7 +44,7 @@ public class DevelopedState extends PropertyState {
     }
 
     @Override
-    public PropertyState copyFor(PropertyStrategy newContext) {
+    public PropertyState copyFor(PropertySpaceStrategy newContext) {
         return new DevelopedState(newContext);
     }
 }

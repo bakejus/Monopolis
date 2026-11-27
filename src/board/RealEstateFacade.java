@@ -70,7 +70,7 @@ public class RealEstateFacade {
     }
 
     public void mortgage(Player player, int space) {
-        PropertyStrategy property = getOwnedProperty(player, space);
+        PropertySpaceStrategy property = getOwnedProperty(player, space);
 
         if (property == null) {
             player.setLastLogMessage("You don't own that property.");
@@ -86,7 +86,7 @@ public class RealEstateFacade {
     }
 
     public void unmortgage(Player player, int space) {
-        PropertyStrategy property = getOwnedProperty(player, space);
+        PropertySpaceStrategy property = getOwnedProperty(player, space);
 
         if (property == null) {
             player.setLastLogMessage("You don't own that property.");
@@ -111,16 +111,16 @@ public class RealEstateFacade {
         return true;
     }
 
-    private PropertyStrategy getOwnedProperty(Player player, int space) {
+    private PropertySpaceStrategy getOwnedProperty(Player player, int space) {
         ISpaceStrategy strategy = board.getSpace(space).getStrategy();
-        if (strategy instanceof PropertyStrategy && ((PropertyStrategy) strategy).getOwner() == player) {
-            return (PropertyStrategy) strategy;
+        if (strategy instanceof PropertySpaceStrategy && ((PropertySpaceStrategy) strategy).getOwner() == player) {
+            return (PropertySpaceStrategy) strategy;
         }
         return null;
     }
 
     private Property getOwnedStreet(Player player, int space) {
-        PropertyStrategy property = getOwnedProperty(player, space);
+        PropertySpaceStrategy property = getOwnedProperty(player, space);
         if (property instanceof Property) {
             return (Property) property;
         }

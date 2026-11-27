@@ -5,7 +5,7 @@ import enums.PaymentResult;
 import player.Player;
 
 public class OwnedState extends PropertyState {
-    public OwnedState(PropertyStrategy property) {
+    public OwnedState(PropertySpaceStrategy property) {
         super(property);
     }
 
@@ -36,7 +36,7 @@ public class OwnedState extends PropertyState {
     }
 
     @Override
-    public PropertyState copyFor(PropertyStrategy newContext) {
+    public PropertyState copyFor(PropertySpaceStrategy newContext) {
         return new OwnedState(newContext);
     }
 }

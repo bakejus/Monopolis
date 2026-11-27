@@ -208,8 +208,8 @@ public class BoardUI extends JFrame {
                 StringBuilder ownedSpaces = new StringBuilder();
                 if (dto.board != null) {
                     for (board.Space space : dto.board.getSpaces()) {
-                        if (space.getStrategy() instanceof board.PropertyStrategy) {
-                            board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+                        if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
+                            board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
                             if (prop.getOwner() != null && prop.getOwner().getName().equals(p.getName())) {
                                 ownedSpaces.append(space.getName()).append(status(prop)).append(", ");
                             }
@@ -242,8 +242,8 @@ public class BoardUI extends JFrame {
                 spaceView = new HeaderDecorator(spaceView, space.getName(), headerColor);
 
                 // Dekoratorius: Savininkas ir kaina
-                if (space.getStrategy() instanceof board.PropertyStrategy) {
-                    board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+                if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
+                    board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
 
                     Color ownerColor = null;
                     if (prop.getOwner() != null) {
@@ -299,7 +299,7 @@ public class BoardUI extends JFrame {
                 isBuyDialogShowing = true;
 
                 board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
-                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
+                board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) currentSpace.getStrategy();
 
                 int dialogResult = JOptionPane.showConfirmDialog(this,
                         "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
@@ -389,8 +389,8 @@ public class BoardUI extends JFrame {
         JComboBox<String> choice = new JComboBox<>();
         choice.setFont(new Font("Arial", Font.PLAIN, 18));
         for (board.Space space : latestState.board.getSpaces()) {
-            if (space.getStrategy() instanceof board.PropertyStrategy) {
-                board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+            if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
+                board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
                 if (prop.getOwner() == me) {
                     mine.add(space.getBoardIndex());
                     choice.addItem(space.getName() + status(prop));
@@ -411,7 +411,7 @@ public class BoardUI extends JFrame {
         }
     }
 
-    private static String status(board.PropertyStrategy prop) {
+    private static String status(board.PropertySpaceStrategy prop) {
         if (prop.isMortgaged()) {
             return " (mortgaged)";
         }

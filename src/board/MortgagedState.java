@@ -3,7 +3,7 @@ package board;
 import player.Player;
 
 public class MortgagedState extends PropertyState {
-    public MortgagedState(PropertyStrategy property) {
+    public MortgagedState(PropertySpaceStrategy property) {
         super(property);
     }
 
@@ -28,7 +28,7 @@ public class MortgagedState extends PropertyState {
     }
 
     @Override
-    public PropertyState copyFor(PropertyStrategy newContext) {
+    public PropertyState copyFor(PropertySpaceStrategy newContext) {
         return new MortgagedState(newContext);
     }
 }

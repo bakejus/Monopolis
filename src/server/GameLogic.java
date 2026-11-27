@@ -174,8 +174,8 @@ public class GameLogic {
             Player current = players.get(currentPlayerIndex);
             Space currentSpace = board.getSpace(current.getPosition());
 
-            if (currentSpace.getStrategy() instanceof board.PropertyStrategy) {
-                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
+            if (currentSpace.getStrategy() instanceof board.PropertySpaceStrategy) {
+                board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) currentSpace.getStrategy();
 
                 if (wantsToBuy && new OptionalPayment(current, board.getBank(), prop.getPrice(), "buying").process() == PaymentResult.OK) {
                     prop.setOwner(current);
