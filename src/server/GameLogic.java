@@ -253,4 +253,28 @@ public class GameLogic {
         tradeManager = new TradeManager(board, players, realEstate);
         return true;
     }
+
+    // Zaidimo busenos memento
+    public GameMemento createMemento() {
+        return new GameMemento(getDTO());
+    }
+
+    // Atstatoma busena is memento
+    public boolean restore(GameMemento memento) {
+        if (memento == null) {
+            return false;
+        }
+        GameStateDTO snapshot = memento.getStateSnapshot();
+        if (snapshot == null) {
+            return false;
+        }
+
+        // Atstatome laukus iš DTO (patikrinkite, ar laukų pavadinimai sutampa su jūsų GameStateDTO)
+        this.gameState = snapshot.state;
+        this.players = snapshot.players;
+        this.board = snapshot.board;
+        this.currentPlayerIndex = snapshot.currentPlayerIndex;
+        this.winnerIndex = snapshot.winnerIndex;
+        return true;
+    }
 }

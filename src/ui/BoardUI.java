@@ -102,7 +102,6 @@ public class BoardUI extends JFrame {
             rollBtn.setVisible(false);
             controlPanel.add(addBotBtn);
 
-            // --- NAUJAS MYGTUKAS: Žaidimo išsaugojimas per Adapterį ---
             JButton saveBtn = new JButton("Save Game");
             saveBtn.setFont(new Font("Arial", Font.BOLD, 20));
             saveBtn.addActionListener(e -> {
@@ -110,7 +109,7 @@ public class BoardUI extends JFrame {
                 int choice = JOptionPane.showOptionDialog(this, "Where should the game be saved?", "Save Game",
                         JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
                 if (choice == 0) {
-                    server.GameLogic.getInstance().saveToMemory();
+                    server.GameServer.saveGameToMemory();
                     showAlert("Game saved to memory.");
                 } else if (choice == 1) {
                     server.GameLogic.getInstance().saveGame();

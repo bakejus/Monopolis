@@ -21,6 +21,7 @@ public class GameServer extends Subject {
     public static final Color[] PLAYER_COLORS = {Color.RED, Color.BLUE, Color.GREEN, Color.YELLOW};
     private static BoardUI serverUI;
     private static final Stack<ICommand> commandHistory = new Stack<>();
+    private static final GameHistory gameHistory = new GameHistory();
 
     public GameServer() {}
 
@@ -158,15 +159,22 @@ public class GameServer extends Subject {
     }
 
     public static boolean loadGame(GameLogic logic) {
-        synchronized (logic) {
-            if (!logic.loadGame()) {
-                return false;
-            }
+        if (gameHistory.isEmpty()) {
+            return false;
+        }
+        GameMemento previousState = gameHistory.pop();
+        boolean restored = logic.restore(previousState);
+        if (restored) {
             clearHistory();
             syncHandlersWithPlayers(logic);
             broadcast(new Message(MessageType.ALERT, "The host loaded the last save."));
             broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
-            return true;
         }
+        return restored;
+    }
+
+    public static void saveGameToMemory() {
+        GameMemento memento = GameLogic.getInstance().createMemento();
+        gameHistory.push(memento);
     }
 }
