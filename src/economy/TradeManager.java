@@ -2,7 +2,7 @@ package economy;
 
 import board.Board;
 import board.ISpaceStrategy;
-import board.PropertyStrategy;
+import board.PropertySpaceStrategy;
 import board.RealEstateFacade;
 import player.Player;
 
@@ -88,7 +88,7 @@ public class TradeManager {
     private boolean ownsAll(Player player, TradePackage side) {
         for (int space : side.getSpaceIndices()) {
             ISpaceStrategy strategy = board.getSpace(space).getStrategy();
-            if (!(strategy instanceof PropertyStrategy) || ((PropertyStrategy) strategy).getOwner() != player) {
+            if (!(strategy instanceof PropertySpaceStrategy) || ((PropertySpaceStrategy) strategy).getOwner() != player) {
                 return false;
             }
         }

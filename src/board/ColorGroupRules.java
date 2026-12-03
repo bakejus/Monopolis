@@ -1,5 +1,6 @@
 package board;
 
+import enums.PropertyAction;
 import player.Player;
 
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ public class ColorGroupRules {
     }
 
     public boolean canBuildEvenly(Property street) {
-        if (street.getLevel() == 5) {
+        if (!street.can(PropertyAction.BUILD_HOUSE)) {
             return false;
         }
         for (Property other : group(street.getColorGroup())) {

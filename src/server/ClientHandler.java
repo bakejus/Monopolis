@@ -32,7 +32,7 @@ public class ClientHandler implements Runnable, IObserver {
 
         } catch (Exception e) {
             System.out.println("Client disconnected.");
-            GameServer.getInstance().detach(this);
+            GameServer.detach(this);
         }
     }
 
@@ -48,7 +48,11 @@ public class ClientHandler implements Runnable, IObserver {
                 command = new RollDiceCommand(logic, this);
                 break;
             case BUY_DECISION:
-                command = new BuyDecisionCommand(logic, (Boolean) msg.getPayload());
+                CompositeCommand buySequence = new CompositeCommand();
+                buySequence.addCommand(new BuyDecisionCommand(logic, (Boolean) msg.getPayload()));
+                buySequence.addCommand(new RunBotTurnsCommand(logic));
+                buySequence.addCommand(new BroadcastStateCommand(logic));
+                command = buySequence;
                 break;
             case BUILD_HOUSE:
             case SELL_HOUSE:

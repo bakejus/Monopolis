@@ -2,6 +2,7 @@ package board;
 
 import economy.OptionalPayment;
 import enums.PaymentResult;
+import enums.PropertyAction;
 import player.Player;
 
 public class RealEstateFacade {
@@ -24,7 +25,7 @@ public class RealEstateFacade {
             player.setLastLogMessage("You need the whole colour set.");
         } else if (rules.setHasMortgage(street.getColorGroup())) {
             player.setLastLogMessage("Unmortgage the set first.");
-        } else if (!rules.canBuildEvenly(street)) {
+        } else if (!street.can(PropertyAction.BUILD_HOUSE) || !rules.canBuildEvenly(street)) {
             player.setLastLogMessage("Build evenly across the set.");
         } else if (street.getLevel() == 4 && bank.getHotelsCount() == 0) {
             player.setLastLogMessage("The Bank is out of hotels.");
@@ -49,7 +50,7 @@ public class RealEstateFacade {
 
         if (street == null) {
             player.setLastLogMessage("You don't own that street.");
-        } else if (street.getLevel() == 0) {
+        } else if (!street.can(PropertyAction.SELL_HOUSE)) {
             player.setLastLogMessage("No buildings to sell.");
         } else if (!rules.canSellEvenly(street)) {
             player.setLastLogMessage("Sell evenly across the set.");
@@ -70,13 +71,14 @@ public class RealEstateFacade {
     }
 
     public void mortgage(Player player, int space) {
-        PropertyStrategy property = getOwnedProperty(player, space);
+        PropertySpaceStrategy property = getOwnedProperty(player, space);
 
         if (property == null) {
             player.setLastLogMessage("You don't own that property.");
         } else if (property.isMortgaged()) {
             player.setLastLogMessage("Already mortgaged.");
-        } else if (!canMortgage(property)) {
+        } else if (!property.can(PropertyAction.MORTGAGE)
+                || (property instanceof Property && rules.setHasBuildings(((Property) property).getColorGroup()))) {
             player.setLastLogMessage("Sell the set's buildings first.");
         } else {
             new OptionalPayment(bank, player, property.getMortgageValue(), "mortgage").process();
@@ -86,11 +88,11 @@ public class RealEstateFacade {
     }
 
     public void unmortgage(Player player, int space) {
-        PropertyStrategy property = getOwnedProperty(player, space);
+        PropertySpaceStrategy property = getOwnedProperty(player, space);
 
         if (property == null) {
             player.setLastLogMessage("You don't own that property.");
-        } else if (!property.isMortgaged()) {
+        } else if (!property.can(PropertyAction.UNMORTGAGE)) {
             player.setLastLogMessage("It isn't mortgaged.");
         } else {
             int cost = property.getMortgageValue() * 11 / 10;
@@ -103,29 +105,31 @@ public class RealEstateFacade {
         }
     }
 
-    public boolean canMortgage(PropertyStrategy property) {
-        return !(property instanceof Property
-                && rules.setHasBuildings(((Property) property).getColorGroup()));
-    }
-
     public boolean canTrade(int space) {
         ISpaceStrategy strategy = board.getSpace(space).getStrategy();
-        if (strategy instanceof Property) {
-            return !rules.setHasBuildings(((Property) strategy).getColorGroup());
+        if (!(strategy instanceof PropertySpaceStrategy)) {
+            return false;
+        }
+        PropertySpaceStrategy property = (PropertySpaceStrategy) strategy;
+        if (!property.can(PropertyAction.TRADE)) {
+            return false;
+        }
+        if (property instanceof Property) {
+            return !rules.setHasBuildings(((Property) property).getColorGroup());
         }
         return true;
     }
 
-    private PropertyStrategy getOwnedProperty(Player player, int space) {
+    private PropertySpaceStrategy getOwnedProperty(Player player, int space) {
         ISpaceStrategy strategy = board.getSpace(space).getStrategy();
-        if (strategy instanceof PropertyStrategy && ((PropertyStrategy) strategy).getOwner() == player) {
-            return (PropertyStrategy) strategy;
+        if (strategy instanceof PropertySpaceStrategy && ((PropertySpaceStrategy) strategy).getOwner() == player) {
+            return (PropertySpaceStrategy) strategy;
         }
         return null;
     }
 
     private Property getOwnedStreet(Player player, int space) {
-        PropertyStrategy property = getOwnedProperty(player, space);
+        PropertySpaceStrategy property = getOwnedProperty(player, space);
         if (property instanceof Property) {
             return (Property) property;
         }

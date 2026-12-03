@@ -28,11 +28,9 @@ public class Bank implements IAccount, Serializable, IPrototype<Bank>, Cloneable
     @Override
     public void absorbAssetsOf(IAccount debtor, Board board) {
         for (Space space : board.getSpaces()) {
-            if (space.getStrategy() instanceof PropertyStrategy) {
-                PropertyStrategy property = (PropertyStrategy) space.getStrategy();
+            if (space.getStrategy() instanceof PropertySpaceStrategy) {
+                PropertySpaceStrategy property = (PropertySpaceStrategy) space.getStrategy();
                 if (property.getOwner() == debtor) {
-                    property.setOwner(null);
-                    property.setMortgaged(false);
                     if (property instanceof Property) {
                         Property street = (Property) property;
                         if (street.getLevel() == 5) {
@@ -42,6 +40,7 @@ public class Bank implements IAccount, Serializable, IPrototype<Bank>, Cloneable
                         }
                         street.clearBuildings();
                     }
+                    property.setOwner(null);
                 }
             }
         }

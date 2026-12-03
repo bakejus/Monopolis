@@ -34,8 +34,8 @@ public class Board implements Serializable, IPrototype<Board>, Cloneable, Iterab
             copy.spaces = new ArrayList<>(spaces.size());
             for (Space space : spaces) {
                 ISpaceStrategy strategy = space.getStrategy();
-                if (strategy instanceof PropertyStrategy) {
-                    PropertyStrategy property = ((PropertyStrategy) strategy).copy();
+                if (strategy instanceof PropertySpaceStrategy) {
+                    PropertySpaceStrategy property = ((PropertySpaceStrategy) strategy).copy();
                     if (property.getOwner() != null) {
                         property.setOwner(copiedPlayers.computeIfAbsent(property.getOwner(), Player::copy));
                     }

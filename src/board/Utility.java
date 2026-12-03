@@ -3,7 +3,7 @@ import player.Player;
 
 import java.io.Serializable;
 
-public class Utility extends PropertyStrategy implements Serializable{
+public class Utility extends PropertySpaceStrategy implements Serializable{
     private final double diceMultiplier;
 
     public Utility(int price, int rent, int mortgageValue, double diceMultiplier) {
@@ -12,12 +12,7 @@ public class Utility extends PropertyStrategy implements Serializable{
     }
 
     @Override
-    public void accept(IPropertyVisitor visitor) {
-        visitor.visit(this);
-    }
-
-    @Override
-    protected int calculateRent(Player player, Board board) {
+    public int calculateRent(Player player, Board board) {
         int ownedCount = 0;
 
         for (Space space : board.getSpaces()) {

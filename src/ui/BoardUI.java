@@ -5,6 +5,8 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import network.GameStateDTO;
+import player.BotPlayer;
+import player.HumanPlayer;
 import player.Player;
 import enums.GameState;
 import enums.MessageType;
@@ -100,7 +102,6 @@ public class BoardUI extends JFrame {
             rollBtn.setVisible(false);
             controlPanel.add(addBotBtn);
 
-            // --- NAUJAS MYGTUKAS: Žaidimo išsaugojimas per Adapterį ---
             JButton saveBtn = new JButton("Save Game");
             saveBtn.setFont(new Font("Arial", Font.BOLD, 20));
             saveBtn.addActionListener(e -> {
@@ -108,7 +109,7 @@ public class BoardUI extends JFrame {
                 int choice = JOptionPane.showOptionDialog(this, "Where should the game be saved?", "Save Game",
                         JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
                 if (choice == 0) {
-                    server.GameLogic.getInstance().saveToMemory();
+                    server.GameServer.saveGameToMemory();
                     showAlert("Game saved to memory.");
                 } else if (choice == 1) {
                     server.GameLogic.getInstance().saveGame();
@@ -125,6 +126,15 @@ public class BoardUI extends JFrame {
                 }
             });
             controlPanel.add(loadBtn);
+
+            JButton undoBtn = new JButton("Undo");
+            undoBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            undoBtn.addActionListener(e -> {
+                if (!server.GameServer.undoLastAction()) {
+                    showAlert("No actions left to undo.");
+                }
+            });
+            controlPanel.add(undoBtn);
         } else {
             startBtn.setVisible(false);
         }
@@ -186,40 +196,29 @@ public class BoardUI extends JFrame {
                     .append(dto.board.getBank().getHotelsCount()).append(" hotels left\n\n");
             for (int i = 0; i < dto.players.size(); i++) {
                 Player p = dto.players.get(i);
-                board.AssetValueVisitor visitor = new board.AssetValueVisitor(dto.board);
-                StringBuilder ownedSpaces = new StringBuilder();
-                java.util.Iterator<board.Space> iterator = dto.board.iterator();
-                while (iterator.hasNext()) {
-                    board.Space space = iterator.next();
-                    if (space.getStrategy() instanceof board.PropertyStrategy) {
-                        board.PropertyStrategy property = (board.PropertyStrategy) space.getStrategy();
-                        if (property.getOwner() == p) {
-                            property.accept(visitor);
-                            ownedSpaces.append(space.getName()).append(status(property)).append(", ");
-                        }
-                    }
-                }
 
-                int totalValue = visitor.getTotalPropertyAndBuildingValue();
-                stats.append(p.getName()).append(": Cash $").append(p.getMoney())
-                        .append(" | Total wealth $").append(p.getMoney() + totalValue)
-                        .append("\nProperty/building value: $").append(totalValue)
-                        .append(" | Available mortgage value: $").append(visitor.getAvailableMortgageValue())
-                        .append("\nProperties: ").append(visitor.getProperties())
-                        .append(" | Stations: ").append(visitor.getStations())
-                        .append(" | Utilities: ").append(visitor.getUtilities())
-                        .append(" | Houses: ").append(visitor.getHouses())
-                        .append(" | Hotels: ").append(visitor.getHotels())
-                        .append(" | Get Out of Jail Free cards: ").append(p.getGetOutOfJailFreeCards());
+                stats.append(p.getName()).append(": $").append(p.getMoney());
                 if (p.isBankrupt()) {
                     stats.append("  BANKRUPT");
                 } else if (i == dto.currentPlayerIndex && dto.state != GameState.FINISHED) {
                     stats.append("  <-- TURN");
                 }
 
+                StringBuilder ownedSpaces = new StringBuilder();
+                if (dto.board != null) {
+                    for (board.Space space : dto.board.getSpaces()) {
+                        if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
+                            board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
+                            if (prop.getOwner() != null && prop.getOwner().getName().equals(p.getName())) {
+                                ownedSpaces.append(space.getName()).append(status(prop)).append(", ");
+                            }
+                        }
+                    }
+                }
+
                 if (ownedSpaces.length() > 0) {
                     ownedSpaces.setLength(ownedSpaces.length() - 2);
-                    stats.append("\nOwned: ").append(ownedSpaces);
+                    stats.append("\nOwned: ").append(ownedSpaces.toString());
                 } else {
                     stats.append("\nOwned: None");
                 }
@@ -242,8 +241,8 @@ public class BoardUI extends JFrame {
                 spaceView = new HeaderDecorator(spaceView, space.getName(), headerColor);
 
                 // Dekoratorius: Savininkas ir kaina
-                if (space.getStrategy() instanceof board.PropertyStrategy) {
-                    board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+                if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
+                    board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
 
                     Color ownerColor = null;
                     if (prop.getOwner() != null) {
@@ -299,7 +298,7 @@ public class BoardUI extends JFrame {
                 isBuyDialogShowing = true;
 
                 board.Space currentSpace = dto.board.getSpace(dto.players.get(myPlayerIndex).getPosition());
-                board.PropertyStrategy prop = (board.PropertyStrategy) currentSpace.getStrategy();
+                board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) currentSpace.getStrategy();
 
                 int dialogResult = JOptionPane.showConfirmDialog(this,
                         "Landed on " + currentSpace.getName() + ".\nDo you want to buy it for $" + prop.getPrice() + "?",
@@ -326,7 +325,7 @@ public class BoardUI extends JFrame {
     }
 
     private boolean canStartGame(List<Player> players) {
-        return players.stream().filter(player -> !player.playsAutomatically()).count() >= 2;
+        return players.stream().filter(player -> player instanceof HumanPlayer).count() >= 2;
     }
 
     private void startTrade() {
@@ -336,7 +335,7 @@ public class BoardUI extends JFrame {
         choice.setFont(new Font("Arial", Font.PLAIN, 18));
         for (int i = 0; i < latestState.players.size(); i++) {
             Player p = latestState.players.get(i);
-            if (i != myIndex && !p.isBankrupt() && !p.playsAutomatically()) {
+            if (i != myIndex && !p.isBankrupt() && !(p instanceof BotPlayer)) {
                 partners.add(i);
                 choice.addItem(p.getName());
             }
@@ -389,8 +388,8 @@ public class BoardUI extends JFrame {
         JComboBox<String> choice = new JComboBox<>();
         choice.setFont(new Font("Arial", Font.PLAIN, 18));
         for (board.Space space : latestState.board.getSpaces()) {
-            if (space.getStrategy() instanceof board.PropertyStrategy) {
-                board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
+            if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
+                board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
                 if (prop.getOwner() == me) {
                     mine.add(space.getBoardIndex());
                     choice.addItem(space.getName() + status(prop));
@@ -411,7 +410,7 @@ public class BoardUI extends JFrame {
         }
     }
 
-    private static String status(board.PropertyStrategy prop) {
+    private static String status(board.PropertySpaceStrategy prop) {
         if (prop.isMortgaged()) {
             return " (mortgaged)";
         }

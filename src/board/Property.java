@@ -1,8 +1,10 @@
 package board;
+
+import enums.PropertyAction;
 import player.Player;
 import java.io.Serializable;
 
-public class Property extends PropertyStrategy implements Serializable{
+public class Property extends PropertySpaceStrategy implements Serializable {
     private int level;
     private final int houseCost;
     private final double rentMultiplier;
@@ -25,20 +27,40 @@ public class Property extends PropertyStrategy implements Serializable{
     public String getColorGroup() { return colorGroup; }
     public int getHouseCost() { return houseCost; }
     public int getLevel() { return level; }
-    public void addHouse() { level++; }
-    public void removeHouse() { level--; }
-    public void clearBuildings() { level = 0; }
 
-    @Override
-    public void accept(IPropertyVisitor visitor) {
-        visitor.visit(this);
+    public void addHouse() {
+        if (can(PropertyAction.BUILD_HOUSE)) {
+            level++;
+            getStateManager().onBuild(level);
+        }
+    }
+
+    public void removeHouse() {
+        if (can(PropertyAction.SELL_HOUSE)) {
+            level--;
+            getStateManager().onSellBuilding(level);
+        }
+    }
+
+    public void clearBuildings() {
+        boolean hadBuildings = can(PropertyAction.SELL_HOUSE);
+        this.level = 0;
+        if (getOwner() != null && hadBuildings) {
+            getStateManager().onSellBuilding(0);
+        }
     }
 
     @Override
-    protected int calculateRent(Player player, Board board) {
-        if (level == 5) return hotelRent;
-        if (level > 0) return houseRents[level - 1];
-        if (new ColorGroupRules(board).ownsWholeSet(getOwner(), colorGroup)) return (int) (getRent() * rentMultiplier);
+    public int calculateRent(Player player, Board board) {
+        if (level == 5) {
+            return hotelRent;
+        }
+        if (level > 0) {
+            return houseRents[level - 1];
+        }
+        if (new ColorGroupRules(board).ownsWholeSet(getOwner(), colorGroup)) {
+            return (int) (getRent() * rentMultiplier);
+        }
         return getRent();
     }
 }

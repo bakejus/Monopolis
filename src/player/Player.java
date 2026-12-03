@@ -1,7 +1,7 @@
 package player;
 import board.Board;
 import board.IPrototype;
-import board.PropertyStrategy;
+import board.PropertySpaceStrategy;
 import board.Space;
 import economy.IAccount;
 import enums.GameState;
@@ -49,8 +49,8 @@ public abstract class Player implements Serializable, IAccount, IPrototype<Playe
     @Override
     public void absorbAssetsOf(IAccount debtor, Board board) {
         for (Space space : board.getSpaces()) {
-            if (space.getStrategy() instanceof PropertyStrategy) {
-                PropertyStrategy property = (PropertyStrategy) space.getStrategy();
+            if (space.getStrategy() instanceof PropertySpaceStrategy) {
+                PropertySpaceStrategy property = (PropertySpaceStrategy) space.getStrategy();
                 if (property.getOwner() == debtor) {
                     property.setOwner(this);
                 }
