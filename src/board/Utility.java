@@ -12,6 +12,11 @@ public class Utility extends PropertySpaceStrategy implements Serializable{
     }
 
     @Override
+    public void accept(IPropertyVisitor visitor) {
+        visitor.visit(this);
+    }
+
+    @Override
     public int calculateRent(Player player, Board board) {
         int ownedCount = 0;
 

@@ -40,7 +40,7 @@ public class AssetValueVisitor implements IPropertyVisitor {
         addAvailableMortgageValue(utility);
     }
 
-    private void addAvailableMortgageValue(PropertyStrategy property) {
+    private void addAvailableMortgageValue(PropertySpaceStrategy property) {
         if (!property.isMortgaged() && realEstate.canMortgage(property)) {
             availableMortgageValue += property.getMortgageValue();
         }

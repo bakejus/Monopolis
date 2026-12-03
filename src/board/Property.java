@@ -51,6 +51,11 @@ public class Property extends PropertySpaceStrategy implements Serializable {
     }
 
     @Override
+    public void accept(IPropertyVisitor visitor) {
+        visitor.visit(this);
+    }
+
+    @Override
     public int calculateRent(Player player, Board board) {
         if (level == 5) {
             return hotelRent;

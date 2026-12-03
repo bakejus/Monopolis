@@ -77,14 +77,19 @@ public class RealEstateFacade {
             player.setLastLogMessage("You don't own that property.");
         } else if (property.isMortgaged()) {
             player.setLastLogMessage("Already mortgaged.");
-        } else if (!property.can(PropertyAction.MORTGAGE)
-                || (property instanceof Property && rules.setHasBuildings(((Property) property).getColorGroup()))) {
+        } else if (!canMortgage(property)) {
             player.setLastLogMessage("Sell the set's buildings first.");
         } else {
             new OptionalPayment(bank, player, property.getMortgageValue(), "mortgage").process();
             property.setMortgaged(true);
             player.setLastLogMessage("Mortgaged " + board.getSpace(space).getName() + " for $" + property.getMortgageValue() + ".");
         }
+    }
+
+    public boolean canMortgage(PropertySpaceStrategy property) {
+        return property.can(PropertyAction.MORTGAGE)
+                && (!(property instanceof Property)
+                || !rules.setHasBuildings(((Property) property).getColorGroup()));
     }
 
     public void unmortgage(Player player, int space) {
