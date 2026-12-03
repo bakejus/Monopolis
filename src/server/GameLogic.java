@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-import player.BotPlayer;
-import player.HumanPlayer;
 import player.Player;
 import player.IPlayerFactory;
 import board.Board;
@@ -88,7 +86,7 @@ public class GameLogic {
 
     public void startGame() {
         long humanPlayerCount = players.stream()
-                .filter(player -> player instanceof HumanPlayer)
+                .filter(player -> !player.playsAutomatically())
                 .count();
         if (humanPlayerCount >= 2) {
             gameState = GameState.ONGOING;
@@ -99,11 +97,8 @@ public class GameLogic {
     public List<String> runBotTurns() {
         List<String> alerts = new ArrayList<>();
         while (gameState == GameState.ONGOING
-                && players.get(currentPlayerIndex) instanceof BotPlayer) {
-            String alert = rollDice();
-            if (gameState == GameState.WAITING_FOR_BUY) {
-                handleBuyDecision(false);
-            }
+                && players.get(currentPlayerIndex).playsAutomatically()) {
+            String alert = players.get(currentPlayerIndex).playTurn(this);
             alerts.add(alert);
         }
         return alerts;

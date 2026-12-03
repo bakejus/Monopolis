@@ -4,7 +4,6 @@ import board.Board;
 import board.ISpaceStrategy;
 import board.PropertyStrategy;
 import board.RealEstateFacade;
-import player.BotPlayer;
 import player.Player;
 
 import java.util.HashMap;
@@ -71,7 +70,7 @@ public class TradeManager {
         Player from = players.get(offer.getFromPlayer());
         Player to = players.get(offer.getToPlayer());
 
-        if (from == to || from.isBankrupt() || to.isBankrupt() || to instanceof BotPlayer) {
+        if (from == to || from.isBankrupt() || to.isBankrupt() || to.playsAutomatically()) {
             return "You can't trade with that player.";
         }
         if (from.getMoney() < offer.getGive().getCash() || to.getMoney() < offer.getTake().getCash()) {

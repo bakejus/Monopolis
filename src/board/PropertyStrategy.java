@@ -4,7 +4,7 @@ import enums.PaymentResult;
 import player.Player;
 import server.GameLogic;
 
-public class PropertyStrategy implements ISpaceStrategy, IPrototype<PropertyStrategy>, Cloneable {
+public abstract class PropertyStrategy implements ISpaceStrategy, IPrototype<PropertyStrategy>, Cloneable {
     private final int price;
     private final int rent;
     private final int mortgageValue;
@@ -26,6 +26,8 @@ public class PropertyStrategy implements ISpaceStrategy, IPrototype<PropertyStra
     public int getPrice() { return price; }
     public int getRent() { return rent; }
     public int getMortgageValue() { return mortgageValue; }
+
+    public abstract void accept(IPropertyVisitor visitor);
 
     protected int calculateRent(Player player, Board board) {
         return this.getRent();

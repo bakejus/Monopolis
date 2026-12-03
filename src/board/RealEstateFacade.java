@@ -76,7 +76,7 @@ public class RealEstateFacade {
             player.setLastLogMessage("You don't own that property.");
         } else if (property.isMortgaged()) {
             player.setLastLogMessage("Already mortgaged.");
-        } else if (property instanceof Property && rules.setHasBuildings(((Property) property).getColorGroup())) {
+        } else if (!canMortgage(property)) {
             player.setLastLogMessage("Sell the set's buildings first.");
         } else {
             new OptionalPayment(bank, player, property.getMortgageValue(), "mortgage").process();
@@ -101,6 +101,11 @@ public class RealEstateFacade {
                 player.setLastLogMessage("Not enough money ($" + cost + ").");
             }
         }
+    }
+
+    public boolean canMortgage(PropertyStrategy property) {
+        return !(property instanceof Property
+                && rules.setHasBuildings(((Property) property).getColorGroup()));
     }
 
     public boolean canTrade(int space) {

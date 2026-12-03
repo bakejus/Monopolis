@@ -30,6 +30,11 @@ public class Property extends PropertyStrategy implements Serializable{
     public void clearBuildings() { level = 0; }
 
     @Override
+    public void accept(IPropertyVisitor visitor) {
+        visitor.visit(this);
+    }
+
+    @Override
     protected int calculateRent(Player player, Board board) {
         if (level == 5) return hotelRent;
         if (level > 0) return houseRents[level - 1];

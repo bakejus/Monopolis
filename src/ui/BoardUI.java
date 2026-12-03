@@ -5,8 +5,6 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import network.GameStateDTO;
-import player.BotPlayer;
-import player.HumanPlayer;
 import player.Player;
 import enums.GameState;
 import enums.MessageType;
@@ -188,29 +186,40 @@ public class BoardUI extends JFrame {
                     .append(dto.board.getBank().getHotelsCount()).append(" hotels left\n\n");
             for (int i = 0; i < dto.players.size(); i++) {
                 Player p = dto.players.get(i);
+                board.AssetValueVisitor visitor = new board.AssetValueVisitor(dto.board);
+                StringBuilder ownedSpaces = new StringBuilder();
+                java.util.Iterator<board.Space> iterator = dto.board.iterator();
+                while (iterator.hasNext()) {
+                    board.Space space = iterator.next();
+                    if (space.getStrategy() instanceof board.PropertyStrategy) {
+                        board.PropertyStrategy property = (board.PropertyStrategy) space.getStrategy();
+                        if (property.getOwner() == p) {
+                            property.accept(visitor);
+                            ownedSpaces.append(space.getName()).append(status(property)).append(", ");
+                        }
+                    }
+                }
 
-                stats.append(p.getName()).append(": $").append(p.getMoney());
+                int totalValue = visitor.getTotalPropertyAndBuildingValue();
+                stats.append(p.getName()).append(": Cash $").append(p.getMoney())
+                        .append(" | Total wealth $").append(p.getMoney() + totalValue)
+                        .append("\nProperty/building value: $").append(totalValue)
+                        .append(" | Available mortgage value: $").append(visitor.getAvailableMortgageValue())
+                        .append("\nProperties: ").append(visitor.getProperties())
+                        .append(" | Stations: ").append(visitor.getStations())
+                        .append(" | Utilities: ").append(visitor.getUtilities())
+                        .append(" | Houses: ").append(visitor.getHouses())
+                        .append(" | Hotels: ").append(visitor.getHotels())
+                        .append(" | Get Out of Jail Free cards: ").append(p.getGetOutOfJailFreeCards());
                 if (p.isBankrupt()) {
                     stats.append("  BANKRUPT");
                 } else if (i == dto.currentPlayerIndex && dto.state != GameState.FINISHED) {
                     stats.append("  <-- TURN");
                 }
 
-                StringBuilder ownedSpaces = new StringBuilder();
-                if (dto.board != null) {
-                    for (board.Space space : dto.board.getSpaces()) {
-                        if (space.getStrategy() instanceof board.PropertyStrategy) {
-                            board.PropertyStrategy prop = (board.PropertyStrategy) space.getStrategy();
-                            if (prop.getOwner() != null && prop.getOwner().getName().equals(p.getName())) {
-                                ownedSpaces.append(space.getName()).append(status(prop)).append(", ");
-                            }
-                        }
-                    }
-                }
-
                 if (ownedSpaces.length() > 0) {
                     ownedSpaces.setLength(ownedSpaces.length() - 2);
-                    stats.append("\nOwned: ").append(ownedSpaces.toString());
+                    stats.append("\nOwned: ").append(ownedSpaces);
                 } else {
                     stats.append("\nOwned: None");
                 }
@@ -317,7 +326,7 @@ public class BoardUI extends JFrame {
     }
 
     private boolean canStartGame(List<Player> players) {
-        return players.stream().filter(player -> player instanceof HumanPlayer).count() >= 2;
+        return players.stream().filter(player -> !player.playsAutomatically()).count() >= 2;
     }
 
     private void startTrade() {
@@ -327,7 +336,7 @@ public class BoardUI extends JFrame {
         choice.setFont(new Font("Arial", Font.PLAIN, 18));
         for (int i = 0; i < latestState.players.size(); i++) {
             Player p = latestState.players.get(i);
-            if (i != myIndex && !p.isBankrupt() && !(p instanceof BotPlayer)) {
+            if (i != myIndex && !p.isBankrupt() && !p.playsAutomatically()) {
                 partners.add(i);
                 choice.addItem(p.getName());
             }

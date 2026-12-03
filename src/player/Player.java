@@ -4,6 +4,8 @@ import board.IPrototype;
 import board.PropertyStrategy;
 import board.Space;
 import economy.IAccount;
+import enums.GameState;
+import server.GameLogic;
 import java.io.Serializable;
 
 public abstract class Player implements Serializable, IAccount, IPrototype<Player>, Cloneable {
@@ -80,6 +82,24 @@ public abstract class Player implements Serializable, IAccount, IPrototype<Playe
 
     public int getLastDiceRoll() { return lastDiceRoll; }
     public void setLastDiceRoll(int lastDiceRoll) { this.lastDiceRoll = lastDiceRoll; }
+
+    public final String playTurn(GameLogic gameLogic) {
+        String result = gameLogic.rollDice();
+        if (isAutomaticTurn() && gameLogic.getGameState() == GameState.WAITING_FOR_BUY) {
+            gameLogic.handleBuyDecision(makeDecision());
+        }
+        return result;
+    }
+
+    protected abstract boolean makeDecision();
+
+    protected boolean isAutomaticTurn() {
+        return false;
+    }
+
+    public final boolean playsAutomatically() {
+        return isAutomaticTurn();
+    }
 
     @Override
     public Player copy() {

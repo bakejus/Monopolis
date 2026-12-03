@@ -24,7 +24,7 @@ public class RollDiceCommand implements ICommand {
         }
 
         // roll dice
-        String alertMsg = logic.rollDice();
+        String alertMsg = currPlayer.playTurn(logic);
 
         // Broadcast updated state
         GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));

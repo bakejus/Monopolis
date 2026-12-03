@@ -6,11 +6,12 @@ import player.Player;
 import java.util.ArrayList;
 import java.io.Serializable;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class Board implements Serializable, IPrototype<Board>, Cloneable {
+public class Board implements Serializable, IPrototype<Board>, Cloneable, Iterable<Space> {
     private List<Space> spaces;
     private Bank bank = new Bank();
 
@@ -170,6 +171,11 @@ public class Board implements Serializable, IPrototype<Board>, Cloneable {
 
     public List<Space> getSpaces() {
         return spaces;
+    }
+
+    @Override
+    public Iterator<Space> iterator() {
+        return new BoardIterator(this);
     }
 
     public Bank getBank() {
