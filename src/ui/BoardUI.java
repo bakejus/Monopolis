@@ -30,7 +30,7 @@ public class BoardUI extends JFrame {
         this.sender = sender;
         this.isServer = isServer;
 
-        UIManager.put("OptionPane.buttonFont", new Font("Arial", Font.BOLD, 24));
+        UIManager.put("OptionPane.buttonFont", UIStyleFactory.getFont("Arial", Font.BOLD, 24).getFont());
         UIManager.put("OptionPane.minimumSize", new Dimension(400, 200));
 
         setTitle(isServer ? "Monopoly - SERVER" : "Monopoly - CLIENT");
@@ -75,21 +75,21 @@ public class BoardUI extends JFrame {
 
     private void initSidePanel() {
         JPanel sidePanel = new JPanel(new BorderLayout());
-        sidePanel.setPreferredSize(new Dimension(350, 800)); // Made right side much wider
+        sidePanel.setPreferredSize(new Dimension(350, 800));
+        UIStyleFlyweight buttonFont = UIStyleFactory.getFont("Arial", Font.BOLD, 20);
 
-        // Tiek serveriui, tiek klientui skiriame 4 eilutes mygtukams
         JPanel controlPanel = new JPanel(new GridLayout(4, 1));
         startBtn = new JButton("Start Game");
-        startBtn.setFont(new Font("Arial", Font.BOLD, 20));
+        buttonFont.applyTo(startBtn);
         startBtn.setEnabled(false); // Disabled by default until 2 players join
         startBtn.addActionListener(e -> sender.sendStart());
 
         JButton addBotBtn = new JButton("Add Bot");
-        addBotBtn.setFont(new Font("Arial", Font.BOLD, 20));
+        buttonFont.applyTo(addBotBtn);
         addBotBtn.addActionListener(e -> sender.sendAddBot());
 
         rollBtn = new JButton("Roll Dice");
-        rollBtn.setFont(new Font("Arial", Font.BOLD, 20));
+        buttonFont.applyTo(rollBtn);
         rollBtn.setEnabled(false);
         rollBtn.addActionListener(e -> {
             closeActiveAlert();
@@ -101,7 +101,7 @@ public class BoardUI extends JFrame {
             controlPanel.add(addBotBtn);
 
             JButton saveBtn = new JButton("Save Game");
-            saveBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            buttonFont.applyTo(saveBtn);
             saveBtn.addActionListener(e -> {
                 String[] options = {"Memory", "JSON file"};
                 int choice = JOptionPane.showOptionDialog(this, "Where should the game be saved?", "Save Game",
@@ -117,7 +117,7 @@ public class BoardUI extends JFrame {
             controlPanel.add(saveBtn);
 
             JButton loadBtn = new JButton("Load Game");
-            loadBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            buttonFont.applyTo(loadBtn);
             loadBtn.addActionListener(e -> {
                 if (!server.GameServer.loadGame(server.GameLogic.getInstance())) {
                     showAlert("Nothing to load from memory.");
@@ -126,7 +126,7 @@ public class BoardUI extends JFrame {
             controlPanel.add(loadBtn);
 
             JButton undoBtn = new JButton("Undo");
-            undoBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            buttonFont.applyTo(undoBtn);
             undoBtn.addActionListener(e -> {
                 if (!server.GameServer.undoLastAction()) {
                     showAlert("No actions left to undo.");
@@ -142,25 +142,25 @@ public class BoardUI extends JFrame {
 
         if (!isServer) {
             JButton propertiesBtn = new JButton("My Properties");
-            propertiesBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            buttonFont.applyTo(propertiesBtn);
             propertiesBtn.addActionListener(e -> showPropertiesDialog());
             controlPanel.add(propertiesBtn);
 
             JButton tradeBtn = new JButton("Trade");
-            tradeBtn.setFont(new Font("Arial", Font.BOLD, 20));
+            buttonFont.applyTo(tradeBtn);
             tradeBtn.addActionListener(e -> startTrade());
             controlPanel.add(tradeBtn);
         }
 
         playerStatsArea = new JTextArea();
         playerStatsArea.setEditable(false);
-        playerStatsArea.setFont(new Font("Arial", Font.BOLD, 16));
-        playerStatsArea.setBackground(new Color(230, 240, 255));
+        UIStyleFactory.getFont("Arial", Font.BOLD, 16).applyTo(playerStatsArea);
+        UIStyleFactory.getColor(230, 240, 255).applyTo(playerStatsArea);
         playerStatsArea.setBorder(BorderFactory.createTitledBorder("Player Stats (Money)"));
 
         logArea = new JTextArea();
         logArea.setEditable(false);
-        logArea.setFont(new Font("Arial", Font.PLAIN, 14));
+        UIStyleFactory.getFont("Arial", Font.PLAIN, 14).applyTo(logArea);
         logArea.setBorder(BorderFactory.createTitledBorder("Game Logs"));
 
         JPanel textPanels = new JPanel(new GridLayout(2, 1));
@@ -176,7 +176,7 @@ public class BoardUI extends JFrame {
     public void updateLobby(List<Player> players) {
         logArea.setText("Lobby:\n");
         for (Player p : players) {
-            logArea.append("- " + p.getName() + " (Color: " + new Color(p.getColorRGB()) + ")\n");
+            logArea.append("- " + p.getName() + " (Color: " + UIStyleFactory.getColor(p.getColorRGB()).getColor() + ")\n");
         }
         if (isServer) {
             startBtn.setEnabled(canStartGame(players));
@@ -247,17 +247,28 @@ public class BoardUI extends JFrame {
             if (dto.board != null && dto.board.getSpace(i) != null) {
                 board.Space space = dto.board.getSpace(i);
 
-                // Dekoratorius: Pavadinimas ir fonas
-                Color headerColor = new Color(220, 220, 220); // Šviesiai pilka spalva
-                spaceView = new HeaderDecorator(spaceView, space.getName(), headerColor);
+                String displayName = space.getName();
+                Color headerColor = UIStyleFactory.getColor(220, 220, 220).getColor();
+                if (space.getStrategy() instanceof board.Property) {
+                    board.Property property = (board.Property) space.getStrategy();
+                    headerColor = getGroupColor(property.getColorGroup());
 
-                // Dekoratorius: Savininkas ir kaina
+                    int level = property.getLevel();
+                    if (level == 5) {
+                        displayName += " [HOTEL]";
+                    } else if (level > 0) {
+                        displayName += " [" + level + "H]";
+                    }
+                }
+
+                spaceView = new HeaderDecorator(spaceView, displayName, headerColor);
+
                 if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
                     board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
 
                     Color ownerColor = null;
                     if (prop.getOwner() != null) {
-                        ownerColor = new Color(prop.getOwner().getColorRGB());
+                        ownerColor = UIStyleFactory.getColor(prop.getOwner().getColorRGB()).getColor();
                     }
 
                     spaceView = new OwnerDecorator(spaceView, prop.getPrice(), ownerColor);
@@ -343,7 +354,7 @@ public class BoardUI extends JFrame {
         if (latestState == null || myIndex < 0) return;
         List<Integer> partners = new ArrayList<>();
         JComboBox<String> choice = new JComboBox<>();
-        choice.setFont(new Font("Arial", Font.PLAIN, 18));
+        UIStyleFactory.getFont("Arial", Font.PLAIN, 18).applyTo(choice);
         for (int i = 0; i < latestState.players.size(); i++) {
             Player p = latestState.players.get(i);
             if (i != myIndex && !p.isBankrupt() && !p.playsAutomatically()) {
@@ -397,7 +408,7 @@ public class BoardUI extends JFrame {
         Player me = latestState.players.get(myIndex);
         List<Integer> mine = new ArrayList<>();
         JComboBox<String> choice = new JComboBox<>();
-        choice.setFont(new Font("Arial", Font.PLAIN, 18));
+        UIStyleFactory.getFont("Arial", Font.PLAIN, 18).applyTo(choice);
         for (board.Space space : latestState.board.getSpaces()) {
             if (space.getStrategy() instanceof board.PropertySpaceStrategy) {
                 board.PropertySpaceStrategy prop = (board.PropertySpaceStrategy) space.getStrategy();
@@ -463,6 +474,22 @@ public class BoardUI extends JFrame {
         if (activeAlertDialog != null && activeAlertDialog.isShowing()) {
             activeAlertDialog.dispose();
             activeAlertDialog = null;
+        }
+    }
+    private Color getGroupColor(String colorGroup) {
+        if (colorGroup == null) {
+            return UIStyleFactory.getColor(220, 220, 220).getColor();
+        }
+        switch (colorGroup.toUpperCase()) {
+            case "BROWN":      return UIStyleFactory.getColor(149, 84, 54).getColor();
+            case "LIGHTBLUE":   return UIStyleFactory.getColor(170, 224, 250).getColor();
+            case "PINK":        return UIStyleFactory.getColor(217, 58, 150).getColor();
+            case "ORANGE":     return UIStyleFactory.getColor(247, 148, 29).getColor();
+            case "RED":        return UIStyleFactory.getColor(237, 27, 36).getColor();
+            case "YELLOW":     return UIStyleFactory.getColor(254, 242, 0).getColor();
+            case "GREEN":      return UIStyleFactory.getColor(31, 178, 90).getColor();
+            case "DARKBLUE":    return UIStyleFactory.getColor(0, 114, 187).getColor();
+            default:           return UIStyleFactory.getColor(220, 220, 220).getColor();
         }
     }
 }
