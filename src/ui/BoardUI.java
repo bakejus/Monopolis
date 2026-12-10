@@ -424,10 +424,23 @@ public class BoardUI extends JFrame {
         }
 
         MessageType[] actions = {MessageType.BUILD_HOUSE, MessageType.SELL_HOUSE, MessageType.MORTGAGE, MessageType.UNMORTGAGE};
-        String[] labels = {"Build", "Sell", "Mortgage", "Unmortgage"};
+        String[] labels = {"Build", "Sell", "Mortgage", "Unmortgage", "House/Hotel Price"};
         int picked = JOptionPane.showOptionDialog(this, choice, "My Properties",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, labels, labels[0]);
-        if (picked >= 0) {
+        if (picked == 4) {
+            int spaceIndex = mine.get(choice.getSelectedIndex());
+            board.Space space = latestState.board.getSpace(spaceIndex);
+            if (space.getStrategy() instanceof board.Property) {
+                board.Property prop = (board.Property) space.getStrategy();
+                board.IPropertyBuilding proxy = new board.PropertyBuildingProxy(
+                        latestState.board, spaceIndex, space.getName(), prop.getHouseCost()
+                );
+                showAlert(space.getName() + "\nHouse price: $" + proxy.getHouseCost()
+                        + "\nHotel price: $" + proxy.getHotelCost());
+            } else {
+                showAlert(space.getName() + " cannot have houses or hotels.");
+            }
+        } else if (picked >= 0) {
             sender.sendPropertyAction(actions[picked], mine.get(choice.getSelectedIndex()));
         }
     }

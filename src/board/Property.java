@@ -4,7 +4,7 @@ import enums.PropertyAction;
 import player.Player;
 import java.io.Serializable;
 
-public class Property extends PropertySpaceStrategy implements Serializable {
+public class Property extends PropertySpaceStrategy implements IPropertyBuilding {
     private int level;
     private final int houseCost;
     private final double rentMultiplier;
@@ -25,7 +25,6 @@ public class Property extends PropertySpaceStrategy implements Serializable {
     }
 
     public String getColorGroup() { return colorGroup; }
-    public int getHouseCost() { return houseCost; }
     public int getLevel() { return level; }
 
     public void addHouse() {
@@ -67,5 +66,20 @@ public class Property extends PropertySpaceStrategy implements Serializable {
             return (int) (getRent() * rentMultiplier);
         }
         return getRent();
+    }
+
+    @Override
+    public int getHouseCost() {
+        return this.houseCost;
+    }
+
+    @Override
+    public int getHotelCost() {
+        return this.houseCost;
+    }
+
+    @Override
+    public String getFullInfo() {
+        return "Group: " + getColorGroup() + " | Level: " + getLevel() + " | House/Hotel cost: $" + getHouseCost();
     }
 }
