@@ -163,9 +163,27 @@ public class BoardUI extends JFrame {
         UIStyleFactory.getFont("Arial", Font.PLAIN, 14).applyTo(logArea);
         logArea.setBorder(BorderFactory.createTitledBorder("Game Logs"));
 
+        JPanel logPanel = new JPanel(new BorderLayout());
+        logPanel.add(new JScrollPane(logArea), BorderLayout.CENTER);
+        if (isServer) {
+            JTextField consoleField = new JTextField();
+            UIStyleFactory.getFont("Arial", Font.PLAIN, 14).applyTo(consoleField);
+            consoleField.setBorder(BorderFactory.createTitledBorder("Console"));
+            consoleField.addActionListener(e -> {
+                String line = consoleField.getText().trim();
+                consoleField.setText("");
+                if (!line.isEmpty()) {
+                    logArea.append("> " + line + "\n");
+                    String output = server.GameServer.runConsole(line);
+                    SwingUtilities.invokeLater(() -> logArea.append(output));
+                }
+            });
+            logPanel.add(consoleField, BorderLayout.SOUTH);
+        }
+
         JPanel textPanels = new JPanel(new GridLayout(2, 1));
         textPanels.add(new JScrollPane(playerStatsArea));
-        textPanels.add(new JScrollPane(logArea));
+        textPanels.add(logPanel);
 
         sidePanel.add(controlPanel, BorderLayout.NORTH);
         sidePanel.add(textPanels, BorderLayout.CENTER);

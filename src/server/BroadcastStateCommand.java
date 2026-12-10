@@ -1,20 +1,17 @@
 package server;
 
-import enums.MessageType;
-import network.Message;
-
 /**
  * Leaf command that broadcasts the current game state to all connected clients.
  */
 public class BroadcastStateCommand implements ICommand {
-    private final GameLogic logic;
+    private final CommandMediator mediator;
 
-    public BroadcastStateCommand(GameLogic logic) {
-        this.logic = logic;
+    public BroadcastStateCommand(CommandMediator mediator) {
+        this.mediator = mediator;
     }
 
     @Override
     public void execute() {
-        GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
+        mediator.stateChanged();
     }
 }

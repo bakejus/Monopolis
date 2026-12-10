@@ -1,16 +1,16 @@
 package server;
 
-import enums.MessageType;
-import network.Message;
 import player.Player;
 
 public class JoinCommand implements ICommand {
     private final GameLogic logic;
+    private final CommandMediator mediator;
     private final ClientHandler handler;
     private final String playerName;
 
-    public JoinCommand(GameLogic logic, ClientHandler handler, String playerName) {
+    public JoinCommand(GameLogic logic, CommandMediator mediator, ClientHandler handler, String playerName) {
         this.logic = logic;
+        this.mediator = mediator;
         this.handler = handler;
         this.playerName = playerName;
     }
@@ -24,7 +24,6 @@ public class JoinCommand implements ICommand {
         Player player = logic.addHumanPlayer(playerName, colorRGB);
         handler.setPlayer(player);
 
-        handler.sendMessage(new Message(MessageType.ASSIGNED_INDEX, myIndex));
-        GameServer.broadcast(new Message(MessageType.LOBBY_UPDATE, logic.getPlayers()));
+        mediator.playerJoined(handler);
     }
 }

@@ -14,9 +14,11 @@ public class ClientHandler implements Runnable, IObserver {
     private ObjectInputStream in;
     private Player player;
     private int myIndex;
+    private final CommandMediator mediator;
 
-    public ClientHandler(Socket socket) {
+    public ClientHandler(Socket socket, CommandMediator mediator) {
         this.socket = socket;
+        this.mediator = mediator;
     }
 
     @Override
@@ -42,30 +44,30 @@ public class ClientHandler implements Runnable, IObserver {
 
         switch (msg.getType()) {
             case JOIN:
-                command = new JoinCommand(logic, this, (String) msg.getPayload());
+                command = new JoinCommand(logic, mediator, this, (String) msg.getPayload());
                 break;
             case ROLL_DICE:
-                command = new RollDiceCommand(logic, this);
+                command = new RollDiceCommand(logic, mediator, this);
                 break;
             case BUY_DECISION:
                 CompositeCommand buySequence = new CompositeCommand();
-                buySequence.addCommand(new BuyDecisionCommand(logic, (Boolean) msg.getPayload()));
-                buySequence.addCommand(new RunBotTurnsCommand(logic));
-                buySequence.addCommand(new BroadcastStateCommand(logic));
+                buySequence.addCommand(new BuyDecisionCommand(logic, mediator, (Boolean) msg.getPayload()));
+                buySequence.addCommand(new RunBotTurnsCommand(logic, mediator));
+                buySequence.addCommand(new BroadcastStateCommand(mediator));
                 command = buySequence;
                 break;
             case BUILD_HOUSE:
             case SELL_HOUSE:
             case MORTGAGE:
             case UNMORTGAGE:
-                command = new ManagePropertyCommand(logic, this, msg.getType(), (Integer) msg.getPayload());
+                command = new ManagePropertyCommand(logic, mediator, this, msg.getType(), (Integer) msg.getPayload());
                 break;
             case TRADE_PROPOSE:
-                command = new ProposeTradeCommand(logic, this, (TradeOffer) msg.getPayload());
+                command = new ProposeTradeCommand(logic, mediator, this, (TradeOffer) msg.getPayload());
                 break;
             case TRADE_ACCEPT:
             case TRADE_REJECT:
-                command = new RespondTradeCommand(logic, this, (Integer) msg.getPayload(), msg.getType() == MessageType.TRADE_ACCEPT);
+                command = new RespondTradeCommand(logic, mediator, this, (Integer) msg.getPayload(), msg.getType() == MessageType.TRADE_ACCEPT);
                 break;
             default:
                 break;

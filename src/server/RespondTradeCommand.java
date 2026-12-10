@@ -1,20 +1,19 @@
 package server;
 
-import enums.MessageType;
 import network.GameStateDTO;
-import network.Message;
-import player.Player;
 import economy.TradeOffer;
 
 public class RespondTradeCommand implements ICommand {
     private final GameLogic logic;
+    private final CommandMediator mediator;
     private final ClientHandler handler;
     private final int offerId;
     private final boolean accept;
     private GameStateDTO backup;
 
-    public RespondTradeCommand(GameLogic logic, ClientHandler handler, int offerId, boolean accept) {
+    public RespondTradeCommand(GameLogic logic, CommandMediator mediator, ClientHandler handler, int offerId, boolean accept) {
         this.logic = logic;
+        this.mediator = mediator;
         this.handler = handler;
         this.offerId = offerId;
         this.accept = accept;
@@ -28,13 +27,7 @@ public class RespondTradeCommand implements ICommand {
             return;
         }
 
-        Player proposer = logic.getPlayers().get(offer.getFromPlayer());
-        if (accept) {
-            GameServer.pushCommand(this);
-            GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
-            handler.sendMessage(new Message(MessageType.ALERT, handler.getPlayer().getLastLogMessage()));
-        }
-        GameServer.sendTo(offer.getFromPlayer(), new Message(MessageType.ALERT, proposer.getLastLogMessage()));
+        mediator.tradeAnswered(this, handler, offer, accept);
     }
 
     @Override

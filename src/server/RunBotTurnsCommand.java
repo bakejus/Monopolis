@@ -5,13 +5,15 @@ package server;
  */
 public class RunBotTurnsCommand implements ICommand {
     private final GameLogic logic;
+    private final CommandMediator mediator;
 
-    public RunBotTurnsCommand(GameLogic logic) {
+    public RunBotTurnsCommand(GameLogic logic, CommandMediator mediator) {
         this.logic = logic;
+        this.mediator = mediator;
     }
 
     @Override
     public void execute() {
-        GameServer.runBotTurns(logic);
+        mediator.botsPlayed(logic.runBotTurns());
     }
 }

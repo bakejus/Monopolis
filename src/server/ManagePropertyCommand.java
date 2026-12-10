@@ -3,18 +3,19 @@ package server;
 import board.RealEstateFacade;
 import enums.MessageType;
 import network.GameStateDTO;
-import network.Message;
 import player.Player;
 
 public class ManagePropertyCommand implements ICommand {
     private final GameLogic logic;
+    private final CommandMediator mediator;
     private final ClientHandler handler;
     private final MessageType action;
     private final int spaceIndex;
     private GameStateDTO backup;
 
-    public ManagePropertyCommand(GameLogic logic, ClientHandler handler, MessageType action, int spaceIndex) {
+    public ManagePropertyCommand(GameLogic logic, CommandMediator mediator, ClientHandler handler, MessageType action, int spaceIndex) {
         this.logic = logic;
+        this.mediator = mediator;
         this.handler = handler;
         this.action = action;
         this.spaceIndex = spaceIndex;
@@ -43,9 +44,7 @@ public class ManagePropertyCommand implements ICommand {
                 break;
         }
 
-        GameServer.pushCommand(this);
-        GameServer.broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
-        handler.sendMessage(new Message(MessageType.ALERT, player.getLastLogMessage()));
+        mediator.propertyManaged(this, handler);
     }
 
     @Override

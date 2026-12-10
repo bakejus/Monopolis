@@ -1,10 +1,10 @@
 package server;
+import enums.GameState;
 import enums.MessageType;
 
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.List;
-import java.util.Stack;
 import java.awt.Color;
 import network.Message;
 import javax.swing.SwingUtilities;
@@ -20,31 +20,29 @@ public class GameServer extends Subject {
     private static final int PORT = 8080;
     public static final Color[] PLAYER_COLORS = {Color.RED, Color.BLUE, Color.GREEN, Color.YELLOW};
     private static BoardUI serverUI;
-    private static final Stack<ICommand> commandHistory = new Stack<>();
+    private static CommandMediator mediator;
     private static final GameHistory gameHistory = new GameHistory();
 
     public GameServer() {}
 
-    public static synchronized void pushCommand(ICommand cmd) {
-        commandHistory.push(cmd);
+    public static boolean undoLastAction() {
+        return mediator.undo();
     }
 
-    public static synchronized void clearHistory() {
-        commandHistory.clear();
-    }
-
-    public static synchronized boolean undoLastAction() {
+    public static String runConsole(String line) {
         GameLogic logic = GameLogic.getInstance();
         synchronized (logic) {
-            if (commandHistory.isEmpty()) {
-                return false;
+            ConsoleContext context = new ConsoleContext(logic, mediator);
+            if (logic.getGameState() == GameState.WAITING || logic.getGameState() == GameState.FINISHED) {
+                context.print("Commands only work while a game is running.");
+            } else {
+                try {
+                    ConsoleParser.parse(line).interpret(context);
+                } catch (IllegalArgumentException e) {
+                    context.print(e.getMessage());
+                }
             }
-            ICommand cmd = commandHistory.pop();
-            cmd.undo();
-            syncHandlersWithPlayers(logic);
-            broadcast(new Message(MessageType.ALERT, "The host undid the last action."));
-            broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
-            return true;
+            return context.getOutput();
         }
     }
 
@@ -65,16 +63,17 @@ public class GameServer extends Subject {
         System.out.println("Starting Game Server...");
         IPlayerFactory playerFactory = new RichPlayerFactory();
         GameLogic logic = GameLogic.getInstance(playerFactory); // init gamelogic singleton
+        mediator = new CommandMediator(logic);
 
         SwingUtilities.invokeLater(() -> {
             serverUI = new BoardUI(new MessageSender() {
                 @Override
                 public void sendStart() {
-                    clearHistory();
+                    mediator.clearHistory();
                     CompositeCommand startSequence = new CompositeCommand();
                     startSequence.addCommand(logic::startGame);
-                    startSequence.addCommand(new RunBotTurnsCommand(logic));
-                    startSequence.addCommand(new BroadcastStateCommand(logic));
+                    startSequence.addCommand(new RunBotTurnsCommand(logic, mediator));
+                    startSequence.addCommand(new BroadcastStateCommand(mediator));
                     startSequence.execute();
                 }
 
@@ -116,7 +115,7 @@ public class GameServer extends Subject {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
             while (true) {
                 Socket socket = serverSocket.accept();
-                ClientHandler client = new ClientHandler(socket);
+                ClientHandler client = new ClientHandler(socket, mediator);
                 attach(client);
                 new Thread(client).start();
             }
@@ -150,12 +149,15 @@ public class GameServer extends Subject {
         }
     }
 
-    public static void runBotTurns(GameLogic logic) {
-        List<String> botAlerts = logic.runBotTurns();
-        if (!botAlerts.isEmpty()) {
-            String combined = String.join("\n\n", botAlerts);
-            broadcast(new Message(MessageType.ALERT, combined));
+    public static ClientHandler findHandler(Player player) {
+        synchronized (observers) {
+            for (IObserver observer : observers) {
+                if (observer instanceof ClientHandler && ((ClientHandler) observer).getPlayer() == player) {
+                    return (ClientHandler) observer;
+                }
+            }
         }
+        return null;
     }
 
     public static boolean loadGame(GameLogic logic) {
@@ -165,7 +167,7 @@ public class GameServer extends Subject {
         GameMemento previousState = gameHistory.pop();
         boolean restored = logic.restore(previousState);
         if (restored) {
-            clearHistory();
+            mediator.clearHistory();
             syncHandlersWithPlayers(logic);
             broadcast(new Message(MessageType.ALERT, "The host loaded the last save."));
             broadcast(new Message(MessageType.GAME_UPDATE, logic.getDTO()));
